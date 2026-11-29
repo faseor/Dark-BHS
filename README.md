@@ -5,10 +5,10 @@ Dark BHS is a mod for S.T.A.L.K.E.R. Anomaly based on Grok's Body Health System 
 BHS logical parts:
 + Damage engine has two implementations: original and advanced. The advanced damage engine includes body part protection, which simulates health based on various factors (armor, artifacts, medications, etc.). The original damage engine is implemented in the original mod.
 + The medical profile allows you to select a set of items that cure parts of the body.
-+ Leg damage effects are a mechanic for penalties for damaged limbs.
++ Limbs damage effects are a mechanic for penalties for damaged limbs.
 + The graphical interface is extended and minimally connected to the rest of the mod.
 
-Some of the status effects are implemented as follows:
+Part of the status effects are implemented as follows:
 + Radiation is left unchanged.
 + Bleeding emulates Dark Souls behavior.
 + Poison mimics Dark Souls behavior.
