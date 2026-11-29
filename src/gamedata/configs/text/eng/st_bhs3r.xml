@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+	<string id="st_bhs_deals_damage"><text>
+		Deals damage
+	</text></string>
+	<string id="st_bhs_Insignificantly"><text>
+		insignificantly
+	</text></string>
+	<string id="st_bhs_moderately"><text>
+		moderately
+	</text></string>
+	<string id="st_bhs_noticeably"><text>
+		noticeably
+	</text></string>
+	<string id="st_bhs_highly"><text>
+		highly
+	</text></string>
+	<string id="st_bhs_incredible"><text>
+		incredible
+	</text></string>
+	<string id="st_bhs_exorbitant"><text>
+		exorbitant
+	</text></string>
+	<string id="st_bhs_rehabilitate"><text>
+		rehabilitate
+	</text></string>
+	<string id="st_bhs_heal"><text>
+		heal
+	</text></string>
+	<string id="st_bhs_head"><text>
+		head
+	</text></string>
+	<string id="st_bhs_torso"><text>
+		body
+	</text></string>
+	<string id="st_bhs_lelfarm"><text>
+		left hand
+	</text></string>
+	<string id="st_bhs_rightarm"><text>
+		right hand
+	</text></string>
+	<string id="st_bhs_leftleg"><text>
+		left leg
+	</text></string>
+	<string id="st_bhs_rightleg"><text>
+		right leg
+	</text></string>
+	<string id="st_bhs_botharms"><text>
+		hands
+	</text></string>
+	<string id="st_bhs_bothlegs"><text>
+		legs
+	</text></string>
+	<string id="st_bhs_alllimbs"><text>
+		all limbs
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r"><text>
+		Dark BHS
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_main"><text>
+		Basic settings
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_enable"><text>
+		Turn me on
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_damenginetype"><text>
+		Damage engine
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_dam_original"><text>
+		Original
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_dam_advanced"><text>
+		Advanced
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_medprofile"><text>
+		Medical profile
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_original"><text>
+		Original
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_new"><text>
+		New
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_simple"><text>
+		Simplified
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_damgenenable"><text>
+		Enable damage generation
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_statsenable"><text>
+		Enable status effects
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_limbsenable"><text>
+		Enable limb effects
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_sleepheal"><text>
+		Enable heal sleep
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_uiskin"><text>
+		HUD view
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_eft"><text>
+		EFT
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_seva"><text>
+		Candy Seva
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_assault"><text>
+		Winter Assault
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_damengine"><text>
+		Damage Settings
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo1"><text>
+		General Settings
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_blockdamage"><text>
+		Block damage from healthy limbs
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_healthreduce"><text>
+		Limbs' temporary health loss reduction time
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo2"><text>
+		Advanced engine settings
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_doublearmor"><text>
+		Enable double helmet armor
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_deteriorationarmor"><text>
+		Enable armor degradation
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo3"><text>
+		Original engine settings
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_scale"><text>
+		Damage multiplier
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_statseffects"><text>
+		Status effects
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicalenable"><text>
+		Enable poison
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicalduration"><text>
+		Duration of poisoning
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicallimbdamage"><text>
+		Limb damage multiplier
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingenable"><text>
+		Replace original bleeding
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingscale"><text>
+		Bleeding rate increase coefficient
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingspeedfactor"><text>
+		Bleeding dynamics
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingbulletfactor"><text>
+		Blood loss factor from the bullet
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electroenable"><text>
+		Enable electro
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electroduration"><text>
+		Duration of the electric shock
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrofootstepfactor"><text>
+		Electroshock while moving
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrolanddamage"><text>
+		Electroshock power on land
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrolimbdamage"><text>
+		Limb damage multiplier
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_limbeffects"><text>
+		Limb effects
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_head"><text>
+		Threshold for head effect
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_rightarm"><text>
+		Threshold for the right arm
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_leftarm"><text>
+		Threshold for the left arm
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_legs"><text>
+		Threshold for legs effect
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_dropchance"><text>
+		Maximum chance of drop a weapon
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakestand"><text>
+		Weapon sway coefficient when standing
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakecrouch"><text>
+		Weapon sway coefficient while in a crouched position
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakelay"><text>
+		Weapon sway coefficient while in a prone position
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakescope"><text>
+		Weapon sway coefficient with a sight installed
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_damgenerator"><text>
+		Damage from factions
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_monolithintensity"><text>
+		Acid Damage from Monolith
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_isgintensity"><text>
+		Electrical damage from ISG
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_sinintensity"><text>
+		Psychological damage from Sin
+	</text></string>
+</string_table>

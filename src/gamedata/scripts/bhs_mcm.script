@@ -1,0 +1,270 @@
+local defaults = {
+	["main"] = {
+		["enable"] = {true, "main/enable"},
+		["deterioration_armor"] = {true, "damengine/deteriorationarmor"},
+		["timefactor"] = 6,
+		["fps_engine"] = 14,
+		["duration_health_reduce"] = {180, "damengine/healthreduce"},
+		["medprofile"] = {"original", "main/medprofile"},
+		["sleepheal"] = { true, "main/sleepheal"}
+	},
+	["ui"] = {
+		["type"] = {1, "main/uiskin"},
+		["fps"] = 14,
+	},
+	["dameengine"] = {
+		["type"] = {1, "main/damenginetype"},
+		["double_armor_for_head"] = {true, "damengine/doublearmor"},
+		["damage_scale"] = {1, "damengine/scale"},
+		["through_damage"] = {true, "damengine/blockdamage"}
+	},
+	["statuseffects"] = {
+		["enable"] = {true, "main/statsenable"},
+		["chemical_enable"] = {true, "statseffects/chemicalenable"},
+		["chemical_duration"] = {50, "statseffects/chemicalduration"},
+		["chemical_limb_damage"] = {0.1, "statseffects/chemicallimbdamage"},
+		["bleeding_enable"] = {true, "statseffects/bleedingenable"},
+		["bleeding_scale"] = {0.85, "statseffects/bleedingscale"},
+		["bleeding_speed_factor"] = {14, "statseffects/bleedingspeedfactor"},
+		["bleeding_bullet_factor"] = {10, "statseffects/bleedingbulletfactor"},
+		["electro_enable"] = {true, "statseffects/electroenable"},
+		["electro_duration"] = {240, "statseffects/electroduration"},
+		["electro_footstep_factor"] = {10, "statseffects/electrofootstepfactor"},
+		["electro_land_damage"] = {0.2, "statseffects/electrolanddamage"},
+		["electro_limb_damage"] = {0.1, "statseffects/electrolimbdamage"},
+	},
+	["limbeffects"] = {
+		["enable"] = {true, "main/limbsenable"},
+		["head_treshold"] = {1, "limbeffects/head"},
+		["rightarm_treshold"] = {0.55, "limbeffects/rightarm"},
+		["leftarm_treshold"] = {0.75, "limbeffects/leftarm"},
+		["legs_treshold"] = {0.7, "limbeffects/legs"},
+		["common_intensity"] = 3,
+		["drop_weapon"] = {
+			["max_drop_chance"] = {0.14, "limbeffects/dropchance"},
+		},
+		["shake_hands"] = {
+			["weapon_weight_treshold"] = 2.07,
+			["stand_coef"] = {1, "limbeffects/shakestand"},
+			["crouch_coef"] = {0.7, "limbeffects/shakecrouch"},
+			["lay_coef"] = {0.4, "limbeffects/shakelay"},
+			["weapon_scope_coef"] = {0.5, "limbeffects/shakescope"}
+		},
+	},
+	["generatedamage"] = {
+		["enable"] = {true, "main/damgenenable"},
+		["monolith_intensity"] = {0.9, "generatedamage/monolithintensity"},
+		["sin_intensity"] = {0.1, "generatedamage/sinintensity"},
+		["isg_intensity"] = {1.0, "generatedamage/isgintensity"},
+	}
+}
+local original_bhs_text = "ui_mcm_bhs3r_disabler_original_bhs"
+local bhs3r_version = "v.1.0.0"
+
+function cfg(key)
+	local cur_path = defaults
+	for path in string.gmatch(key, "[%a_]+") do
+		cur_path = cur_path[path]
+	end
+	if type(cur_path) == "table" then
+		local default_value, mcm_path = unpack(cur_path)
+		local mcm_value = ui_mcm.get("bhs3r/bhs3r_" .. mcm_path)
+		if type(default_value) == type(mcm_value) then
+			return mcm_value
+		end
+		return default_value
+	end
+	return cur_path
+end
+
+function get_damage_engines()
+	return {
+		{0, "bhs3r_dam_original"},
+		{1, "bhs3r_dam_advanced"},
+	}
+end
+
+function get_medicine_profiles()
+	return {
+		{"original", "bhs3r_med_original"},
+		{"new", "bhs3r_med_new"},
+		{"simple", "bhs3r_med_simple"}
+	}
+end
+
+function get_user_interfaces()
+	return {
+		{0, "bhs3r_ui_eft"},
+		{1, "bhs3r_ui_seva"},
+	}
+end
+
+function is_bhs_valid()
+	return not zzz_player_injuries_mcm
+end
+
+function on_mcm_load()
+	function is_1()
+		return not is_bhs_valid()
+	end
+	local damage_engines = get_damage_engines()
+	local medicine_profiles = get_medicine_profiles()
+	local user_interfaces = get_user_interfaces()
+	return {id = "bhs3r",
+		version = bhs3r_version,
+		--precondition = { is_1 }, -- not work
+		--output = original_bhs_text, -- not work
+		gr = {
+		{id = "bhs3r_main", sh = true,  gr = {
+			{id="banner",
+				type="slide", link="ui\\bhs3r\\banner.dds", size={512, 50},
+			text=""},
+			{id="enable",
+				type="check", val=1, def=defaults["main"]["enable"][1],
+			text="enable"},
+			{id="divider", type="line"}, -------------------------------
+			{id="damenginetype",
+				type="list", val=2, content=damage_engines, def=defaults["dameengine"]["type"][1],
+			text="damengine_type"},
+			{id="medprofile",
+				type="list", val=0, content=medicine_profiles, def=defaults["main"]["medprofile"][1],
+			text="medprofile"},
+			{id="damgenenable",
+				type="check", val=1, def=defaults["generatedamage"]["enable"][1],
+			text="damgen_enable"},
+			{id="statsenable",
+				type="check", val=1, def=defaults["statuseffects"]["enable"][1],
+			text="stats_enable"},
+			{id="limbsenable",
+				type="check", val=1, def=defaults["limbeffects"]["enable"][1],
+			text="limbs_enable"},
+			{id="sleepheal",
+				type="check", val=1, def=defaults["main"]["sleepheal"][1],
+			text="sleep_heal"},
+			{id="uiskin",
+				type="list", val=2, content=user_interfaces, def=defaults["ui"]["type"][1],
+			text="uiskin"},
+		} },
+		{id = "bhs3r_damengine", sh = true, gr = {
+			{id="banner",
+				type="slide", link="ui\\bhs3r\\banner.dds", size={512, 50},
+			text=""},
+			{id="textinfo1",
+				type="title", align="l",
+			text="ui_mcm_bhs3r_textinfo1"},
+			{id="blockdamage",
+				type="check", val=1, def=defaults["dameengine"]["through_damage"][1],
+			text="block_damage"},
+			{id="healthreduce",
+				type="track", val=2, min=10, max=300, step=10, def=defaults["main"]["duration_health_reduce"][1],
+			text="health_reduce"},
+			{id="divider", type="line"}, -------------------------------
+			{id="textinfo2",
+				type="title", align="l",
+			text="ui_mcm_bhs3r_textinfo2"},
+			{id="doublearmor",
+				type="check", val=1, def=defaults["dameengine"]["double_armor_for_head"][1],
+			text="double_armor"},
+			{id="deteriorationarmor",
+				type="check", val=1, def=defaults["main"]["deterioration_armor"][1],
+			text="deterioration_armor"},
+			{id="divider", type="line"}, -------------------------------
+			{id="textinfo3",
+				type="title", align="l",
+			text="ui_mcm_bhs3r_textinfo3"},
+			{id="scale",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["dameengine"]["damage_scale"][1],
+			text="damage_scale"},
+		} },
+		{id = "bhs3r_statseffects", sh = true, gr = {
+			{id="banner",
+				type="slide", link="ui\\bhs3r\\banner.dds", size={512, 50},
+			text=""},
+			{id="chemicalenable",
+				type="check", val=1, def=defaults["statuseffects"]["chemical_enable"][1],
+			text="chemical_enable"},
+			{id="chemicalduration",
+				type="track", val=2, min=10, max=300, step=10, def=defaults["statuseffects"]["chemical_duration"][1],
+			text="chemical_duration"},
+			{id="chemicallimbdamage",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["chemical_limb_damage"][1],
+			text="chemicallimbdamage"},
+			{id="divider", type="line"}, -------------------------------
+			{id="bleedingenable",
+				type="check", val=1, def=defaults["statuseffects"]["bleeding_enable"][1],
+			text="bleeding_enable"},
+			{id="bleedingscale",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["bleeding_scale"][1],
+			text="bleeding_scale"},
+			{id="bleedingspeedfactor",
+				type="track", val=2, min=1, max=50, step=1, def=defaults["statuseffects"]["bleeding_speed_factor"][1],
+			text="bleeding_bullet_factor"},
+			{id="bleedingbulletfactor",
+				type="track", val=2, min=1, max=50, step=1, def=defaults["statuseffects"]["bleeding_bullet_factor"][1],
+			text="bleeding_bullet_factor"},
+			{id="divider", type="line"}, -------------------------------
+			{id="electroenable",
+				type="check", val=1, def=defaults["statuseffects"]["electro_enable"][1],
+			text="electro_enable"},
+			{id="electroduration",
+				type="track", val=2, min=10, max=300, step=10, def=defaults["statuseffects"]["electro_duration"][1],
+			text="electro_duration"},
+			{id="electrofootstepfactor",
+				type="track", val=2, min=1, max=50, step=1, def=defaults["statuseffects"]["electro_footstep_factor"][1],
+			text="electro_footstep_factor"},
+			{id="electrolanddamage",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["electro_land_damage"][1],
+			text="electro_land_damage"},
+			{id="electrolimbdamage",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["electro_limb_damage"][1],
+			text="electrolimbdamage"},
+		} },
+		{id = "bhs3r_limbeffects", sh = true, gr = {
+			{id="banner",
+				type="slide", link="ui\\bhs3r\\banner.dds", size={512, 50},
+			text=""},
+			{id="head",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["head_treshold"][1],
+			text="head_treshold"},
+			{id="rightarm",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["rightarm_treshold"][1],
+			text="rightarm_treshold"},
+			{id="leftarm",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["leftarm_treshold"][1],
+			text="leftarm_treshold"},
+			{id="legs",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["legs_treshold"][1],
+			text="legs_treshold"},
+			{id="divider", type="line"}, -------------------------------
+			{id="dropchance",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["drop_weapon"]["max_drop_chance"][1],
+			text="drop_chance"},
+			{id="shakestand",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["shake_hands"]["stand_coef"][1],
+			text="shake_stand"},
+			{id="shakecrouch",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["shake_hands"]["crouch_coef"][1],
+			text="shake_crouch"},
+			{id="shakelay",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["shake_hands"]["lay_coef"][1],
+			text="shake_lay"},
+			{id="shakescope",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["limbeffects"]["shake_hands"]["weapon_scope_coef"][1],
+			text="shake_scope"},
+		} },
+		{id = "bhs3r_damgenerator", sh = true, gr = {
+			{id="banner",
+				type="slide", link="ui\\bhs3r\\banner.dds", size={512, 50},
+			text=""},
+			{id="monolithintensity",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["generatedamage"]["monolith_intensity"][1],
+			text="monolith_intensity"},
+			{id="isgintensity",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["generatedamage"]["isg_intensity"][1],
+			text="isg_intensity"},
+			{id="sinintensity",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["generatedamage"]["sin_intensity"][1],
+			text="sinintensity"},
+		} }
+	} }
+end

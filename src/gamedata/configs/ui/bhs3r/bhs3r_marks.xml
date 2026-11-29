@@ -1,0 +1,23 @@
+<window>
+	<!-- Root -->
+	<bhs_marks x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1">
+	</bhs_marks>
+	<bhs_mark_radiation x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_radiation</texture>
+	</bhs_mark_radiation>
+	<bhs_mark_bleeding x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_bleeding</texture>
+	</bhs_mark_bleeding>
+	<bhs_mark_psychopathy x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_psychopathy</texture>
+	</bhs_mark_psychopathy>
+	<bhs_mark_chemistry x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_chemistry</texture>
+	</bhs_mark_chemistry>
+	<bhs_mark_electro x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_electro</texture>
+	</bhs_mark_electro>
+	<bhs_mark_electrodanger x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_electrodamage</texture>
+	</bhs_mark_electrodanger>
+</window>

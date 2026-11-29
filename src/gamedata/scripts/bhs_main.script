@@ -1,0 +1,164 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local healths = nil
+local stats = nil
+local utils = nil
+local bhs = nil
+local hud = nil
+local savedata = nil
+local prev_hud_type
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function pda_tip(str)
+	news_manager.send_tip(db.actor, "BHS3R: " .. str)
+end
+
+function printd(str, ...)
+	printf("BHS3R: " .. str, ...)
+end
+
+function dbghud(dbg_t, concat)
+	if type(dbg_t) ~= "table" then error("dbg_t must be a table") end
+	if type(concat) ~= "string" then concat = ", " end
+	hud:dbg(function()
+		local str = ""
+		for key, value in pairs(dbg_t) do
+			local value_type = type(value)
+			local key_type = type(key)
+			if value_type == "nil" or value_type == "userdata" then
+				value = value_type
+			elseif value_type == "boolean" then
+				value = value and "true" or "false"
+			end
+			if key_type == "number" then
+				str = str .. value .. concat
+			else
+				if key_type == "nil" or key_type == "userdata" then
+					key = key_type
+				elseif key_type == "boolean" then
+					key = key and "true" or "false"
+				end
+				if key_type == "string" and value_type == "table" then
+					str = str .. string.format(key, unpack(value)) .. concat
+				else
+					str = str .. key .. "=" .. value .. concat
+				end
+			end
+		end
+		return str
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- Startup Environment
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local function restore_state(main_data)
+	if healths and stats then
+		healths:LoadState(main_data.bhs_health)
+		stats:LoadState(main_data.bhs_status)
+	end
+end
+
+local function recreate_system(is_create)
+	if is_create and db.actor then
+		local hud_type = bhs_mcm.cfg("ui.type")
+		if prev_hud_type ~= hud_type then
+			if hud then
+				get_hud():RemoveDialogToRender(hud)
+				hud:__finalize()
+			end
+			hud = bhs_ui.Create(hud_type, healths, stats, utils)
+			get_hud():AddDialogToRender(hud)
+			prev_hud_type = hud_type
+		end
+		if bhs then
+			bhs:Reset()
+		else
+			bhs = bhs_core.BHS(healths, stats, utils)
+		end
+	else
+		if bhs then
+			bhs:__finalize()
+			bhs = nil
+		end
+		if hud then
+			get_hud():RemoveDialogToRender(hud)
+			hud:__finalize()
+			modxml_bhs.RestoreVanilaUI()
+			hud = nil
+			prev_hud_type = nil
+		end
+	end
+end
+
+local function actor_on_first_update()
+	healths:BuildLimbs()
+	utils:Reset()
+	recreate_system(bhs_mcm.cfg("main.enable"))
+end
+
+local function actor_on_net_destroy()
+	recreate_system(false)
+end
+
+local function on_option_change()
+	utils:Reset()
+	recreate_system(bhs_mcm.cfg("main.enable"))
+end
+
+local function save_state(data)
+	local tmp_data = {}
+	if healths and stats then
+		tmp_data.bhs_health = healths:GetSaveState()
+		tmp_data.bhs_status = stats:GetSaveState()
+	end
+	data["bhs3r"] = tmp_data
+end
+
+local function load_state(data)
+	savedata = data["bhs3r"]
+	if savedata then
+		restore_state(savedata)
+	end
+end
+
+function on_game_start()
+	if bhs_mcm.is_bhs_valid() then
+		healths = bhs_core.BHSHealth()
+		stats = bhs_core.BHSStatus()
+		utils = bhs_core.Utils()
+		RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+		RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
+		RegisterScriptCallback("save_state", save_state)
+		RegisterScriptCallback("load_state", load_state)
+		RegisterScriptCallback("on_option_change", on_option_change)
+	end
+end
+
+function on_game_end()
+	if bhs_mcm.is_bhs_valid() then
+		if healths then
+			healths:__finalize()
+			healths = nil
+		end
+		if stats then
+			stats:__finalize()
+			stats = nil
+		end
+		if utils then
+			utils:__finalize()
+			utils = nil
+		end
+		UnregisterScriptCallback("actor_on_first_update", actor_on_first_update)
+		UnregisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
+		UnregisterScriptCallback("save_state", save_state)
+		UnregisterScriptCallback("load_state", load_state)
+		UnregisterScriptCallback("on_option_change", on_option_change)
+	end
+end

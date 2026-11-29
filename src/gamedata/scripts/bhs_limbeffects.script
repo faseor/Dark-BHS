@@ -1,0 +1,267 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local get_miliseconds = _G.time_global
+local clamp = _G.clamp
+
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbgv = {}
+function nmbr_frmt(num)
+	return math.floor(num * 100) / 100
+end
+
+
+--------------------------------------------------------------------------------
+-- Fabric
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(healths_obj, stats_obj, utils_obj)
+	return Limbeffects(healths_obj, stats_obj, utils_obj)
+end
+
+--------------------------------------------------------------------------------
+class "Limbeffects"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Limbeffects:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.health_transforms = {
+		["head"] = self.HandlerHead,
+		["rightarm"] = self.HandlerRightarm,
+		["leftarm"] = self.HandlerLeftarm,
+		["rightleg"] = self.HandlerRightleg,
+		["leftleg"] = self.HandlerLeftleg,
+	}
+	self.shake_hands_anim = {"earthquake_1","earthquake_2"}
+	self.limp_timestamp = 0
+	self.limp_anims = {
+		{"strong1", "strong2", "strong4"},
+		{"med2", "med3"},
+		{"med1","med4"}
+	}
+	self:Reset()
+end
+
+function Limbeffects:Reset()
+	self.effects = {
+		["head"] = 0,
+		["rightarm"] = 0,
+		["leftarm"] = 0,
+		["rightleg"] = 0,
+		["leftleg"] = 0
+	}
+	self.effects_treshold = {
+		["head"] = bhs_mcm.cfg("limbeffects.head_treshold"),
+		["rightarm"] = bhs_mcm.cfg("limbeffects.rightarm_treshold"),
+		["leftarm"] = bhs_mcm.cfg("limbeffects.leftarm_treshold"),
+		["rightleg"] = bhs_mcm.cfg("limbeffects.legs_treshold"),
+		["leftleg"] = bhs_mcm.cfg("limbeffects.legs_treshold"),
+	}
+	self.healths_prev = {
+		["head"] = 0,
+		["rightarm"] = 0,
+		["leftarm"] = 0,
+		["rightleg"] = 0,
+		["leftleg"] = 0
+	}
+	self.effects_intenstity = bhs_mcm.cfg("limbeffects.common_intensity")
+	self.is_head_affect = false
+	self.max_drop_chance = bhs_mcm.cfg("limbeffects.drop_weapon.max_drop_chance")
+	self.drop_weapon_sigmoid_param1 = 7
+	self.drop_weapon_sigmoid_param2 = 0.5
+	self.shake_weapon_weight_treshold = bhs_mcm.cfg("limbeffects.shake_hands.weapon_weight_treshold")
+	self.shake_stand_coef = bhs_mcm.cfg("limbeffects.shake_hands.stand_coef")
+	self.shake_crouch_coef = bhs_mcm.cfg("limbeffects.shake_hands.crouch_coef")
+	self.shake_lay_coef = bhs_mcm.cfg("limbeffects.shake_hands.lay_coef")
+	self.shake_weapon_scope_coef = bhs_mcm.cfg("limbeffects.shake_hands.weapon_scope_coef")
+	self.is_shaking_hands = false
+	self.cur_speed_coef = 0
+end
+
+function Limbeffects:UpdateEffects()
+	for limb, _ in self.healths:Iter() do
+		if self.effects[limb] then
+			local health = self.healths:Get(limb, "tmp")
+			if health ~= self.healths_prev[limb] then
+				self.healths_prev[limb] = health
+				local treshold = self.effects_treshold[limb]
+				if treshold > 0 then
+					if
+						health < treshold and
+						not self.healths:IsLimbEffectActive(limb)
+					then
+						self.healths:ToggleLimbEffect(true, limb)
+					elseif
+						health >= treshold and
+						self.healths:IsLimbEffectActive(limb)
+					then
+						self.effects[limb] = 0
+						self.healths:ToggleLimbEffect(false, limb)
+					end
+					if self.healths:IsLimbEffectActive(limb) then
+						self.effects[limb] = self.health_transforms[limb](self, health)
+					end
+				elseif self.healths:IsLimbEffectActive(limb) then
+					self.effects[limb] = 0
+					self.healths:ToggleLimbEffect(false, limb)
+				end
+			end
+		end
+	end
+end
+
+function Limbeffects:HandlerHead(health)
+	return 1 - health
+end
+
+function Limbeffects:HandlerRightarm(health)
+	local tmp = self.effects_treshold["rightarm"]
+	if tmp > 0 then
+		health = (tmp - health) / tmp
+		return 1 / (1 + math.exp(
+			-self.drop_weapon_sigmoid_param1 *
+			(health - self.drop_weapon_sigmoid_param2))
+		)
+	end
+	return 0
+end
+
+function Limbeffects:HandlerLeftarm(health)
+	return 1 - health
+end
+
+function Limbeffects:HandlerRightleg(health)
+	return 1 - health
+end
+
+function Limbeffects:HandlerLeftleg(health)
+	return 1 - health
+end
+
+function Limbeffects:OnUpdate(actor, delta)
+	local power = self.effects["head"]
+	if not power or power == 0 then
+		if self.is_head_affect then
+			level.remove_pp_effector(99123)
+			self.is_head_affect = false
+		end
+		return
+	 end
+	if not self.is_head_affect then
+		level.add_pp_effector("contrast.ppe", 99123, true)
+		self.is_head_affect = true
+	end
+	local coef = math.abs(math.sin(get_miliseconds() / 400))
+	level.set_pp_effector_factor(99123, math.max(power * coef, 0.01))
+end
+
+function Limbeffects:OnWeaponFire()
+	local power = self.effects["rightarm"]
+	if not power or power == 0 then return end
+	local actor = db.actor
+	if not actor then return end
+	local weapon = actor:active_item()
+	if not weapon then return end
+	local w = weapon:weight()
+	if type(w) == "number" and w > 0 then
+		local chance = math.min(
+			power * math.sqrt(w) * 0.04,
+			self.max_drop_chance
+		)
+		if math.random() < chance then
+			actor:drop_item(weapon)
+		end
+	end
+end
+
+function Limbeffects:OnWeaponZoomIn()
+	if self.is_shaking_hands then return end
+	local power, actor = self.effects["leftarm"], db.actor
+	if not power or power == 0 or not actor then return end
+	local weapon = actor:active_item()
+	if not weapon then return end
+	local w = weapon:weight()
+	if type(w) == "number" and w > 0 then
+		local coef = 0
+		if not IsMoveState("mcCrouch") then
+			coef = self.shake_stand_coef
+		elseif IsMoveState("mcAccel") then
+			coef = self.shake_lay_coef
+		else
+			coef = self.shake_crouch_coef
+		end
+		power = clamp(
+			power * coef *
+			(1 - self.shake_weapon_weight_treshold / w) *
+			(weapon:weapon_is_scope() and self.shake_weapon_scope_coef or 1),
+			0, 1
+		)
+		level.add_cam_effector(
+			"camera_effects\\" ..
+			self.shake_hands_anim[math.random(#self.shake_hands_anim)] ..
+			".anm",
+			9921, true, "", 0, true, power * self.effects_intenstity
+		)
+		self.is_shaking_hands = true
+	end
+end
+
+function Limbeffects:OnWeaponZoomOut()
+	if self.is_shaking_hands then
+		level.remove_cam_effector(9921)
+		self.is_shaking_hands = false
+	end
+end
+
+function Limbeffects:OnFootstep()
+	local cur_timestamp = get_miliseconds()
+	if cur_timestamp < self.limp_timestamp then return end
+	self.limp_timestamp = cur_timestamp + (IsMoveState("mcSprint") and 1000 or 500)
+	local power = math.max(
+		self.effects["leftleg"], self.effects["rightleg"]
+	)
+	if power > 0 then
+		local anims, id = self.limp_anims[3], 99251
+		if left_health == right_health then
+			anims, id = self.limp_anims[1], 99271
+		elseif power == left_health then
+			anims, id = self.limp_anims[2], 99261
+		end
+		level.add_cam_effector(
+			"camera_effects\\switch\\" ..
+			anims[math.random(#anims)] ..
+			".anm",
+			id, false, "", 0, false, power * self.effects_intenstity
+		)
+		self.cur_speed_coef = self.utils:EaseIn(self.utils:Normalize(power, 1 - self.effects_treshold["rightleg"], 1), 3)
+		speed.add_speed("bhs3r_speed_run", 1 - self.cur_speed_coef, false, true)
+	elseif self.cur_speed_coef > 0 then
+		speed.remove_speed("bhs3r_speed_run")
+		self.cur_speed_coef = 0
+	end
+end
+
+function Limbeffects:ClearState()
+	self:__finalize()
+end
+
+function Limbeffects:__finalize()
+	if self.is_head_affect then
+		level.remove_pp_effector(99123)
+		self.is_head_affect = false
+	end
+	if self.is_shaking_hands then
+		level.remove_cam_effector(9921)
+		self.is_shaking_hands = false
+	end
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+end

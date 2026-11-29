@@ -1,0 +1,174 @@
+<bhs_head>
+	<danger x="7" y="9" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="9" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="9" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="9" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_head>
+<bhs_leftarm>
+	<danger x="7" y="47" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="9" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="9" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="9" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_leftarm>
+<bhs_leftleg>
+	<danger x="7" y="85" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="9" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="9" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="9" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_leftleg>
+<bhs_torso>
+	<danger x="85" y="9" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="87" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="87" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="87" y="10" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_torso>
+<bhs_rightarm>
+	<danger x="85" y="47" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="87" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="87" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="87" y="48" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_rightarm>
+<bhs_rightleg>
+	<danger x="85" y="85" width="32" height="10" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_seva_limb_danger</texture>
+	</danger>
+	<tmp x="87" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="87" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_main
+		</texture></progress>
+	</main>
+	<overlay x="87" y="86" width="28" height="8" horz="1" stretch="1">
+		<background x="0" y="0" width="28" height="8"><texture>
+			ui_hud_bhs_seva_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="28" height="8" stretch="1"><texture>
+			ui_hud_bhs_seva_limb_overlay
+		</texture></progress>
+	</overlay>
+</bhs_rightleg>

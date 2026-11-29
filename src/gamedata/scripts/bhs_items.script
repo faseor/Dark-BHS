@@ -1,0 +1,330 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local get_miliseconds = _G.time_global
+local clamp = _G.clamp
+local translate = game.translate_string
+local bhs_items_obj = nil
+local build_desc_header_orig = ui_item.build_desc_header
+local color_heal = ""
+local color_rehabilitation = ""
+local color_damage = ""
+local color_default = ""
+
+
+--------------------------------------------------------------------------------
+-- Fabric
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(healths_obj, stats_obj, utils_obj)
+	return BHSItems(healths_obj, stats_obj, utils_obj)
+end
+
+
+--------------------------------------------------------------------------------
+class "BHSItems"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHSItems:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.items = {}
+	self.preview_obj = nil
+	self.preview_obj_prev = nil
+	self.description_id = {
+		"st_bhs_Insignificantly",
+		"st_bhs_moderately",
+		"st_bhs_noticeably",
+		"st_bhs_highly",
+		"st_bhs_incredible",
+		"st_bhs_exorbitant"
+	}
+	self.description_limbs = {
+		["head"] = "st_bhs_head",
+		["torso"] = "st_bhs_torso",
+		["leftarm"] = "st_bhs_lelfarm",
+		["rightarm"] = "st_bhs_rightarm",
+		["leftleg"] = "st_bhs_leftleg",
+		["rightleg"] = "st_bhs_rightleg",
+		["botharms"] = "st_bhs_botharms",
+		["bothlegs"] = "st_bhs_bothlegs",
+		["alllimbs"] = "st_bhs_alllimbs",
+	}
+	color_heal = utils_xml.get_color("d_green")
+	color_rehabilitation = utils_xml.get_color("yellow")
+	color_damage = utils_xml.get_color("d_red")
+	color_default = utils_xml.get_color("ui_gray_2")
+	self.items_profile = ""
+	self:Reset()
+	bhs_items_obj = self
+end
+
+function BHSItems:Reset()
+	self.TIME_FACTOR = bhs_mcm.cfg("main.timefactor")
+	local prev_health_reduce = self.health_reduce
+	self.health_reduce = 1/(bhs_mcm.cfg("main.duration_health_reduce") * self.TIME_FACTOR)
+	local prev_items_profile = self.items_profile
+	self.items_profile = bhs_mcm.cfg("main.medprofile")
+	if
+		prev_items_profile == self.items_profile and
+		prev_health_reduce == self.health_reduce
+	then
+		return
+	end
+	self:LoadItemsProfile(self.items_profile)
+	self.cooldown = {
+		["head"] = 0, ["torso"] = 0,
+		["leftarm"] = 0, ["rightarm"] = 0,
+		["leftleg"] = 0, ["rightleg"] = 0
+	}
+	self.rehabilitation = {} -- temporary health of limbs
+	self.healing = {} -- main health of limbs
+	self.description_cache = {}
+end
+
+function BHSItems:LoadItemsProfile(name)
+	local limbs = {
+		["head"] = true, ["torso"] = true,
+		["leftarm"] = true, ["rightarm"] = true,
+		["leftleg"] = true, ["rightleg"] = true,
+	}
+	local default_values = { 0, 0, 0, 1 }
+	local ini = ini_file_ex("scripts\\bhs3r\\items_profiles\\" .. name .. ".ltx")
+	local items = ini:get_sections(true)
+	for section, _ in pairs(items) do
+		local tmp, limbs_num = {}, 0
+		for limb, _ in pairs(limbs) do
+			local tmp1 = ini:r_list(section, limb)
+			if tmp1 then
+				for i, def_val in ipairs(default_values) do
+					tmp1[i] = tmp1[i] and tonumber(tmp1[i]) or def_val
+				end
+				tmp1[4] = tmp1[4] > 0 and tmp1[4] or 1
+				tmp[limb] = tmp1
+				limbs_num = limbs_num + 1
+			end
+		end
+		items[section] = limbs_num > 0 and tmp or false
+	end
+	for item, params in pairs(items) do
+		if params then
+			self.items[item] = params
+		end
+	end
+end
+
+function BHSItems:IsUsable(sec)
+	return self.items[sec]
+end
+
+function BHSItems:Use(obj, sec)
+	local item = self.items[sec]
+	if item then
+		for limb, params in pairs(item) do
+			local r, h, t, c = unpack(params)
+			c = math.max(c, t) * self.TIME_FACTOR
+			t = (t > 0) and (t * self.TIME_FACTOR) or 1
+			if r > 0 then
+				self.rehabilitation[limb] = {
+					["amount"] = r / t, ["total"] = r
+				}
+				if c > 0 then
+					self.cooldown[limb] = math.max(self.cooldown[limb], c)
+				end
+			end
+			if h > 0 then
+				self.healing[limb] = {
+					["amount"] = h / t, ["total"] = h
+				}
+			end
+		end
+	end
+end
+
+function BHSItems:Update(actor, delta)
+	for limb, _, health, tmp in self.healths:Iter() do
+		local params1 = self.rehabilitation[limb]
+		if params1 then
+			if params1.total == 0 then
+				self.rehabilitation[limb] = nil
+			else
+				local amount, total = params1.amount, params1.total
+				amount = math.min(amount * delta, total)
+				self.rehabilitation[limb].total = math.max(total - amount, 0)
+				if amount > 0 then
+					hp_tmp = self.healths:Change(amount, limb, "tmp")
+				end
+			end
+		end
+		local params2 = self.healing[limb]
+		if params2 then
+			if params2.total == 0 then
+				self.healing[limb] = nil
+			else
+				local amount, total = params2.amount, params2.total
+				amount = math.min(amount * delta, total)
+				self.healing[limb].total = math.max(total - amount, 0)
+				if amount > 0 then
+					hp_main = self.healths:Change(amount, limb, "main")
+				end
+			end
+		end
+		tmp, health = self.healths:Get(limb, "tmp"), self.healths:Get(limb, "main")
+		if health > tmp then
+			self.healths:Set(tmp, limb, "main")
+		end
+		local cooldown = self.cooldown[limb]
+		if cooldown > 0 then
+			self.cooldown[limb] = math.max(0, cooldown - delta)
+		end
+		if self.cooldown[limb] == 0 and tmp > health then
+			tmp = clamp(tmp - delta * self.health_reduce, health, 1)
+			self.healths:Set(tmp, limb, "tmp")
+		end
+	end
+end
+
+function BHSItems:Preview(obj, is_enable)
+	if is_enable and obj then
+		self.preview_obj = obj:section()
+	else
+		self.preview_obj = nil
+	end
+	if self.preview_obj ~= self.preview_obj_prev then
+		if self.preview_obj_prev ~= nil then
+			local item = self.items[self.preview_obj_prev]
+			for limb, params in pairs(item) do
+				local r, h, t, c = unpack(params)
+				if r ~= 0 then
+					self.healths:Set(0, limb, "preview", "tmp")
+				end
+				if h ~= 0 then
+					self.healths:Set(0, limb, "preview", "main")
+				end
+			end
+			self.preview_obj_prev = nil
+		end
+		if self.preview_obj ~= nil and self.items[self.preview_obj] then
+			local item = self.items[self.preview_obj]
+			for limb, params in pairs(item) do
+				local r, h, t, c = unpack(params)
+				local a_r, a_h = self.healths:Get(limb, "tmp"), self.healths:Get(limb, "main")
+				if r ~= 0 then
+					a_r = clamp(a_r + r, 0, 1)
+					self.healths:Set(a_r, limb, "preview", "tmp")
+				end
+				if h ~= 0 then
+					a_h = clamp(a_h + h, 0, a_r)
+					self.healths:Set(a_h, limb, "preview", "main")
+				end
+			end
+			self.preview_obj_prev = self.preview_obj
+		end
+	end
+end
+
+function BHSItems:ClearState()
+	self:__finalize()
+end
+
+function BHSItems:__finalize()
+	for limb, _ in pairs(self.cooldown) do
+		self.cooldown[limb] = 0
+	end
+	self:Preview(nil, false)
+	self.description_cache = {}
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+	bhs_items_obj = nil
+end
+
+
+--------------------------------------------------------------------------------
+-- Utils
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function build_desc_index(value)
+	if value == 0 then return end
+	local index = math.ceil(value / (1/(#bhs_items_obj.description_id - 1)))
+	if index <= 0 then
+		index = "st_bhs_deals_damage"
+	else
+		index = bhs_items_obj.description_id[clamp(index, 1, #bhs_items_obj.description_id)]
+	end
+	return index
+end
+
+function collect_to_text(t, str, color)
+	local result = ""
+	for tmp, limbs in pairs(t) do
+		if tmp == "st_bhs_deals_damage" then
+			result = result .. "\\n " .. color_damage .. " •  " ..
+				color_default .. translate(tmp) .. ": "
+		else
+			result = result .. "\\n " .. color .. " •  " ..
+				color_default .. translate(tmp) .. " " .. translate(str) .. ": "
+		end
+		if #limbs == 6 then
+			result = result .. translate(bhs_items_obj.description_limbs["alllimbs"])
+		else
+			local collection = {}
+			local count_arms, count_legs = {}, {}
+			for _, limb in ipairs(limbs) do
+				if string.find(limb, "arm") then
+					table.insert(count_arms, limb) 
+				elseif string.find(limb, "leg") then
+					table.insert(count_legs, limb)
+				else
+					table.insert(collection, translate(bhs_items_obj.description_limbs[limb]))
+				end
+			end
+			if #count_arms == 2 then
+				table.insert(collection, translate(bhs_items_obj.description_limbs["botharms"]))
+			elseif #count_arms == 1 then
+				table.insert(collection, translate(bhs_items_obj.description_limbs[count_arms[1]]))
+			end
+			if #count_legs == 2 then
+				table.insert(collection, translate(bhs_items_obj.description_limbs["bothlegs"]))
+			elseif #count_arms == 1 then
+				table.insert(collection, translate(bhs_items_obj.description_limbs[count_legs[1]]))
+			end
+			result = result .. table.concat(collection, ", ")
+		end			
+	end
+	result = result .. "\\n"
+	return result
+end
+
+function ui_item.build_desc_header(obj, sec, str)
+	local txt = build_desc_header_orig(obj, sec, str)
+	if bhs_mcm.cfg("main.enable") and bhs_items_obj and bhs_items_obj.items[sec] then
+		if bhs_items_obj.description_cache[sec] then
+			txt = txt .. bhs_items_obj.description_cache[sec]
+		else
+			local item = bhs_items_obj.items[sec]
+			local descr_r = {}
+			local descr_h = {}
+			for limb, params in pairs(item) do
+				local r, h, t, c = unpack(params)
+				local index_r = build_desc_index(r)
+				local index_h = build_desc_index(h)
+				if index_r then
+					if not descr_r[index_r] then descr_r[index_r] = {} end
+					table.insert(descr_r[index_r], limb)
+				end
+				if index_h then
+					if not descr_h[index_h] then descr_h[index_h] = {} end
+					table.insert(descr_h[index_h], limb)
+				end
+			end
+			local result = collect_to_text(descr_r, "st_bhs_rehabilitate", color_rehabilitation)
+			result = result .. collect_to_text(descr_h, "st_bhs_heal", color_heal)
+			bhs_items_obj.description_cache[sec] = result
+			txt = txt .. result
+		end
+	end
+	return txt
+end

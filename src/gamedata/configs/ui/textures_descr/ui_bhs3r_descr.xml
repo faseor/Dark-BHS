@@ -1,0 +1,66 @@
+<w>
+	<!-- hud indicators -->
+	<file name="ui\bhs3r\bhs_ui_radiation">
+		<texture id="ui_hud_bhs_radiation" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<file name="ui\bhs3r\bhs_ui_bleeding">
+		<texture id="ui_hud_bhs_bleeding" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<file name="ui\bhs3r\bhs_ui_psychopathy">
+		<texture id="ui_hud_bhs_psychopathy" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<file name="ui\bhs3r\bhs_ui_chemistry">
+		<texture id="ui_hud_bhs_chemistry" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<file name="ui\bhs3r\bhs_ui_electro">
+		<texture id="ui_hud_bhs_electro" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<file name="ui\bhs3r\bhs_ui_electro_damage">
+		<texture id="ui_hud_bhs_electrodamage" x="0" y="0" width="1024" height="1024" />
+	</file>
+	<!-- eft hud -->
+	<file name="ui\bhs3r\bhs_ui_eft">
+		<texture id="ui_hud_bhs_eft_background" x="0" y="0" width="188" height="171" />
+		<texture id="ui_hud_bhs_eft_radiationback" x="0" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_bleedingback" x="36" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_psychopathyback" x="72" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_chemistryback" x="108" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_electroback" x="144" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_commonbg" x="0" y="475" width="512" height="36" />
+		<!-- - - - - - - - -->
+		<texture id="ui_hud_bhs_eft_health" x="256" y="0" width="46" height="110" />
+		<texture id="ui_hud_bhs_eft_limb_main" x="351" y="0" width="37" height="3" />
+		<texture id="ui_hud_bhs_eft_limb_tmp" x="351" y="3" width="37" height="3" />
+		<texture id="ui_hud_bhs_eft_stamina" x="256" y="110" width="132" height="3" />
+		<texture id="ui_hud_bhs_eft_radiation" x="256" y="256" width="4" height="105" />
+		<texture id="ui_hud_bhs_eft_bleeding" x="256" y="256" width="4" height="105" />
+		<texture id="ui_hud_bhs_eft_psychopathy" x="256" y="256" width="4" height="105" />
+		<texture id="ui_hud_bhs_eft_chemistry" x="256" y="256" width="4" height="105" />
+		<texture id="ui_hud_bhs_eft_electro" x="256" y="256" width="4" height="105" />
+	</file>
+	<!-- seva hud -->
+	<file name="ui\bhs3r\bhs_ui_seva">
+		<texture id="ui_hud_bhs_seva_background" x="210" y="0" width="122" height="119" />
+		<texture id="ui_hud_bhs_seva_radiationback" x="0" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_bleedingback" x="28" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_psychopathyback" x="56" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_chemistryback" x="84" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_electroback" x="112" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_commonbg" x="0" y="475" width="512" height="36" />
+		<!-- - - - - - - - -->
+		<texture id="ui_hud_bhs_seva_shadow" x="0" y="0" width="151" height="149" />
+		<texture id="ui_hud_bhs_seva_statusshadow" x="152" y="0" width="57" height="149" />
+		<!-- - - - - - - - -->
+		<texture id="ui_hud_bhs_seva_health" x="332" y="0" width="36" height="87" />
+		<texture id="ui_hud_bhs_seva_limb_danger" x="412" y="24" width="32" height="12" />
+		<texture id="ui_hud_bhs_seva_limb_main" x="414" y="8" width="28" height="8" />
+		<texture id="ui_hud_bhs_seva_limb_tmp" x="414" y="16" width="28" height="8" />
+		<texture id="ui_hud_bhs_seva_limb_overlay" x="414" y="0" width="28" height="8" />
+		<texture id="ui_hud_bhs_seva_stamina" x="332" y="87" width="112" height="10" />
+		<texture id="ui_hud_bhs_seva_radiation" x="140" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_bleeding" x="150" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_psychopathy" x="160" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_chemistry" x="170" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_electro" x="180" y="149" width="10" height="89" />
+	</file>
+</w>

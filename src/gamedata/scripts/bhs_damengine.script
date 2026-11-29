@@ -1,0 +1,454 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local clamp = _G.clamp
+
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbgv = {}
+function nmbr_frmt(num)
+	return math.floor(num * 100) / 100
+end
+local damformatter = "%s from %s, power=%s, impulse=%s, %s -> %s"
+
+
+--------------------------------------------------------------------------------
+-- Fabric for damage engine
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(engine_type, healths_obj, stats_obj, utils_obj)
+	if engine_type == 1 then
+		return AdvDamEngine(healths_obj, stats_obj, utils_obj)
+	else
+		return DamageEngine(healths_obj, stats_obj, utils_obj)
+	end
+end
+
+
+--------------------------------------------------------------------------------
+class "DamageEngine"
+--[[----------------------------------------------------------------------------
+Original damage engine
+--]]----------------------------------------------------------------------------
+function DamageEngine:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.handlers = {}
+	self.handlers[hit.fire_wound] = true
+	self.handlers[hit.wound] = true
+	self.handlers[hit.strike] = true
+	self.handlers[hit.explosion] = true
+	self.handlers[hit.dummy] = true
+	self.anomalies_hit = {
+		[hit.burn] = { "torso", "leftarm", "rightarm", "leftleg", "rightleg" },
+		[hit.strike] = { "torso", "leftarm", "rightarm", "leftleg", "rightleg" },
+		[hit.wound] = { "torso", "leftarm", "rightarm", "leftleg", "rightleg" },
+		[hit.shock] = { "torso", "leftarm", "rightarm", "leftleg", "rightleg" },
+		[hit.chemical_burn] = { "leftleg", "rightleg" },
+	}
+	self.type = 0
+	self:Reset()
+end
+
+function DamageEngine:Reset()
+	self.user_difficulty = bhs_mcm.cfg("dameengine.damage_scale")
+	self.limbs_coef = {}
+	self.limbs_coef.head = 100 / 11 * 0.1 * self.user_difficulty
+	self.limbs_coef.torso = self.limbs_coef.head
+	self.limbs_coef.leftarm = 100 / 4 * 0.1 * self.user_difficulty
+	self.limbs_coef.rightarm = self.limbs_coef.leftarm
+	self.limbs_coef.leftleg = self.limbs_coef.leftarm
+	self.limbs_coef.rightleg = self.limbs_coef.leftarm
+end
+
+function DamageEngine:IsHandlerReady(hit_info)
+	return self.handlers[hit_info.type]
+end
+
+function DamageEngine:HandlerDamage(hit_info, bone_id)
+	local actor = db.actor
+	if not actor then return end
+	local draft = hit_info.draftsman
+	local limb
+	if bone_id == 65535 or not draft then return hit_info.power end
+	if IsAnomaly(draft) and bone_id == 0 and self.anomalies_hit[hit_info.type] then
+		local ar = self.anomalies_hit[hit_info.type]
+		limb = ar[math.random(1, #ar)]
+	elseif IsMonster(draft) and bone_id == 0 then
+		bone_id = self.healths:GetNearestBone(draft:position())
+		limb = self.healths:GetLimb(bone_id)
+	elseif hit_info.type == hit.strike and draft:id() == 0 then
+		limb = math.random(2) <= 1 and "leftleg" or "rightleg"
+	else
+		limb = self.healths:GetLimb(bone_id)
+	end
+	if limb then
+		local power = hit_info.power * self.limbs_coef[limb]
+		local tmp_hp = self.healths:Change(-power, limb, "tmp")
+		if tmp_hp < self.healths:Get(limb, "main") then
+			self.healths:Set(tmp_hp, limb, "main")
+		end
+	end
+	if self.healths:Get("head", "main") == 0 or self.healths:Get("torso", "main") == 0 then
+		return 100
+	end
+	return hit_info.power
+end
+
+function DamageEngine:ClearState()
+end
+
+function DamageEngine:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+end
+
+
+--------------------------------------------------------------------------------
+class "AdvDamEngine" (DamageEngine)
+--[[----------------------------------------------------------------------------
+Advanced damage engine
+--]]----------------------------------------------------------------------------
+function AdvDamEngine:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.DAMAGE_TRESHOLD = 0.05
+	self.handlers = {}
+	self.handlers[hit.fire_wound] = self.Handler_FireWound
+	self.handlers[hit.wound] = self.Handler_Wound
+	self.handlers[hit.strike] = self.Handler_Strike
+	self.handlers[hit.explosion] = self.Handler_Explosion
+	self.handlers[hit.dummy] = self.Handler_Default
+	self.anomhandlers = {}
+	self.anomhandlers["zone_mine_gravitational_strong"] = self.AnomHandler_Type1
+	self.anomhandlers["zone_mine_gravitational_average"] = self.AnomHandler_Type1
+	self.type = 1
+	bhs_main.dbghud(dbgv)
+end
+
+function AdvDamEngine:Reset()
+	self.is_double_armor_head = bhs_mcm.cfg("dameengine.double_armor_for_head")
+end
+
+function AdvDamEngine:Prepare(hit_info, bone_id, is_force_standartisation)
+	local actor = db.actor
+	local hit_power = hit_info and hit_info.power or 0
+	local limb = self.healths:GetLimb(bone_id)
+	if not limb then
+		if is_force_standartisation or hit_info.draftsman:id() == AC_ID then 
+			limb = "torso"
+			bone_id = self.healths:GetRandomBone(limb)
+		else
+			limb = nil
+		end
+	end
+	if actor and hit_power and hit_power > 0 then
+		return actor, hit_power, limb, bone_id
+	end
+	return nil
+end
+
+function AdvDamEngine:TurfFrom(actor, position, impulse)
+	impulse = math.max(impulse, 10)
+	local push_power = impulse * 3
+	local jump_power = impulse
+	local actor_pos = actor:position()
+	local dir_out = actor_pos:sub(position)
+	local look_dir = actor:direction()
+	if dir_out:magnitude() < 0.01 then
+		dir_out = look_dir:invert()
+	end
+	dir_out.y, look_dir.y = 0, 0
+	dir_out:normalize()
+	look_dir:normalize()
+	local right_dir = vector():crossproduct(look_dir, vector():set(0, 1, 0)):normalize()
+	local frwd_dot = dir_out:dotproduct(look_dir)
+	local right_dot = dir_out:dotproduct(right_dir)
+	local keys_to_press = {}
+	if frwd_dot > 0.3 then
+		table.insert(keys_to_press, key_bindings.kFWD)
+	elseif frwd_dot < -0.3 then
+		table.insert(keys_to_press, key_bindings.kBACK)
+	end
+	if right_dot > 0.3 then
+		table.insert(keys_to_press, key_bindings.kR_STRAFE)
+	elseif right_dot < -0.3 then
+		table.insert(keys_to_press, key_bindings.kL_STRAFE)
+	end
+	if #keys_to_press == 0 then table.insert(keys_to_press, key_bindings.kFWD) end
+	level.disable_input()
+	level.enable_input()
+	local tmp1 = actor:get_actor_jump_speed()
+	local tmp2 = actor:get_actor_run_coef()
+	local tmp3 = actor:get_actor_runback_coef()
+	actor:set_actor_jump_speed(jump_power)
+	actor:set_actor_run_coef(push_power)
+	actor:set_actor_runback_coef(push_power)
+	for _, action_id in ipairs(keys_to_press) do
+		level.press_action(bind_to_dik(action_id))
+	end
+	local turf_stage = 1
+	CreateTimeEvent("bhs3r", "turf", 0.15, function(j, r, b)
+		local result = false
+		if turf_stage == 1 then
+			level.press_action(bind_to_dik(key_bindings.kJUMP))
+			turf_stage = 2
+		elseif turf_stage == 2 then
+			level.release_action(bind_to_dik(key_bindings.kJUMP))
+			actor:set_actor_jump_speed(j)
+			turf_stage = 3
+		else
+			for _, action_id in ipairs(keys_to_press) do
+				level.release_action(bind_to_dik(action_id))
+			end
+			actor:set_actor_run_coef(r)
+			actor:set_actor_runback_coef(b)
+			result = true
+		end
+		return result
+	end, tmp1, tmp2, tmp3)
+end
+
+function AdvDamEngine:Law(
+	actor,
+	damage_power, damage_min,
+	protection, damage_type
+)
+	return math.max(
+		damage_power * clamp(1 - protection, 0, 1),
+		damage_min
+	) * clamp(
+		self.utils:GetImmun(damage_type) -
+		self.utils:CollectABImmun(actor, damage_type),
+		0, self.utils:GetMaxImmun(damage_type)
+	)
+end
+
+function AdvDamEngine:Apply(damage_power, damage_treshold, limb)
+	if damage_power > damage_treshold then
+		local actual_power = damage_power
+		local continue_power = math.max(damage_power - self.healths:Get(limb, "tmp"), 0)
+		local tmp_hp = self.healths:Change(-damage_power, limb, "tmp")
+		if tmp_hp < self.healths:Get(limb, "main") then
+			self.healths:Set(tmp_hp, limb, "main")
+		end
+		damage_power = damage_power * (continue_power / actual_power)
+		return damage_power, actual_power, continue_power
+	end
+	return 0, 0, 0
+end
+
+function AdvDamEngine:IsHandlerReady(hit_info)
+	return not not self.handlers[hit_info.type]
+end
+
+function AdvDamEngine:HandlerDamage(hit_info, bone_id)
+	local result = 0
+	result = self.handlers[hit_info.type](self, hit_info, bone_id)
+	if self.healths:Get("head", "main") == 0 then
+		result = 100
+	end
+	return result
+end
+
+function AdvDamEngine:Handler_FireWound(hit_info, bone_id)
+	local actor, power, limb, _bone_id = self:Prepare(hit_info, bone_id, true)
+	if not actor then return 0 end
+	local bone_id = _bone_id
+	if self.healths:Get(limb, "tmp") == 0 then return power end
+	local protection, min_damage = 0, 0
+	local armor = nil
+	if limb == "head" then
+		local outfit, outfit_cast, helmet, helmet_cast = self.utils:GetArmor(actor, 3)
+		if helmet then
+			armor = helmet
+			protection = helmet_cast:GetBoneArmor(bone_id)
+			min_damage = helmet_cast:get_HitFracActor()
+			if self.is_double_armor_head and outfit then
+				protection = protection + (SYS_GetParam(
+					2, outfit:section() or "", "fire_wound_protection"
+				) or 0) * (outfit:condition() or 1)
+			end
+		end
+	else
+		local outfit, outfit_cast = self.utils:GetArmor(actor, 1)
+		if outfit then
+			armor = outfit
+			protection = outfit_cast:GetBoneArmor(bone_id)
+			min_damage = outfit_cast:get_HitFracActor()
+		end
+	end
+	local power1, power2 = 0, 0
+	power, power1, power2 = self:Apply(self:Law(
+		actor, power, 0, protection, hit.fire_wound
+	), 0, limb)
+	self.utils:DeteriorationArmor(
+		armor, math.max(power1 - power2, 0), hit.fire_wound
+	)
+	return power
+end
+
+function AdvDamEngine:Handler_Wound(hit_info, bone_id)
+	local actor, power, limb, _bone_id = self:Prepare(hit_info, bone_id)
+	if not actor then return 0 end
+	if not limb then
+		_bone_id = self.healths:GetNearestBone(hit_info.draftsman:position())
+		limb = self.healths:GetLimb(_bone_id)
+	end
+	local bone_id = _bone_id
+	if self.healths:Get(limb, "tmp") == 0 then return power end
+	local protection = 0
+	local armor, armor_cast
+	if limb == "head" then
+		armor, armor_cast = self.utils:GetArmor(actor, 2)
+	else
+		armor, armor_cast = self.utils:GetArmor(actor, 1)
+	end
+	if armor then
+		protection = armor_cast:GetDefHitTypeProtection(hit.wound)
+	end
+	local power1, power2 = 0, 0
+	power, power1, power2 = self:Apply(self:Law(
+		actor, power, 0, protection, hit.wound
+	), self.DAMAGE_TRESHOLD, limb)
+	self.utils:DeteriorationArmor(
+		armor, math.max(power1 - power2, 0), hit.wound
+	)
+	return power
+end
+
+function AdvDamEngine:Handler_Strike(hit_info, bone_id)
+	local name = hit_info.draftsman:section()
+	if self.anomhandlers[name] then
+		return self.anomhandlers[name](self, hit_info, bone_id)
+	end
+	return self:Handler_Default(hit_info, bone_id)
+end
+
+function AdvDamEngine:Handler_Explosion(hit_info, bone_id)
+	local actor, power, limb, bone_id = self:Prepare(hit_info, bone_id)
+	if not actor then return 0 end
+	bone_id = self.healths:GetNearestBone(hit_info.draftsman:position())
+	limb = self.healths:GetLimb(bone_id)
+	if self.healths:Get(limb, "tmp") == 0 then return power end
+	local head_protection, body_protection = 0, 0
+	local helmet, helmet_cast = self.utils:GetArmor(actor, 2)
+	if helmet then
+		head_protection = helmet_cast:GetDefHitTypeProtection(hit.explosion)
+	end
+	local outfit, outfit_cast = self.utils:GetArmor(actor, 1)
+	if outfit then
+		body_protection = outfit_cast:GetDefHitTypeProtection(hit.explosion)
+	end
+	local power1, power2 = 0, 0
+	local h_power = self:Law(
+		actor, power, 0, head_protection, hit.explosion
+	)
+	local b_power = self:Law(
+		actor, power, 0, body_protection, hit.explosion
+	)
+	power = 0
+	local tmp, tmp1, tmp2 = 0, 0, 0
+	for tmp_limb, div in self.healths:Iter(limb) do
+		if tmp_limb == "head" then
+			tmp, tmp1, tmp2 = self:Apply(h_power * 1/div, 0, tmp_limb)
+		else
+			tmp, tmp1, tmp2 = self:Apply(b_power * 1/div, 0, tmp_limb)
+		end
+		power = math.max(power, tmp)
+		power1 = math.max(power1, tmp1)
+		power2 = math.max(power2, tmp2)
+	end
+	self.utils:DeteriorationArmor(
+		helmet, math.max(power1 - power2, 0), hit.explosion
+	)
+	self.utils:DeteriorationArmor(
+		outfit, math.max(power1 - power2, 0), hit.explosion
+	)
+	return power
+end
+
+function AdvDamEngine:Handler_Default(hit_info, bone_id)
+	local actor, power, limb, _bone_id = self:Prepare(hit_info, bone_id)
+	if not actor then return 0 end
+	if not limb then
+		_bone_id = self.healths:GetNearestBone(hit_info.draftsman:position())
+		limb = self.healths:GetLimb(_bone_id)
+	end
+	bone_id = _bone_id
+	if self.healths:Get(limb, "tmp") == 0 then return power end
+	local protection = 0
+	local armor, armor_cast = nil
+	if limb == "head" then
+		armor, armor_cast = self.utils:GetArmor(actor, 2)
+	else
+		armor, armor_cast = self.utils:GetArmor(actor, 1)
+	end
+	if armor then
+		protection = armor_cast:GetDefHitTypeProtection(hit_info.type)
+	end
+	local power1, power2 = 0, 0
+	power, power1, power2 = self:Apply(self:Law(
+		actor, power, 0, protection, hit_info.type
+	), 0, limb)
+	self.utils:DeteriorationArmor(
+		armor, math.max(power1 - power2, 0), hit_info.type
+	)
+	return power
+end
+
+function AdvDamEngine:AnomHandler_Type1(hit_info, bone_id)
+	local actor, power, limb, _bone_id = self:Prepare(hit_info, bone_id, true)
+	if not actor then return 0 end
+	local head_protection, body_protection = 0, 0
+	local helmet, helmet_cast = self.utils:GetArmor(actor, 2)
+	if helmet then
+		head_protection = helmet_cast:GetDefHitTypeProtection(hit.strike)
+	end
+	local outfit, outfit_cast = self.utils:GetArmor(actor, 1)
+	if outfit then
+		body_protection = outfit_cast:GetDefHitTypeProtection(hit.strike)
+	end
+	local power1, power2 = 0, 0
+	local h_power = self:Law(
+		actor, power, 0, head_protection, hit.strike
+	)
+	local b_power = self:Law(
+		actor, power, 0, body_protection, hit.strike
+	)
+	power = 0
+	local tmp, tmp1, tmp2 = 0, 0, 0
+	for limb, _ in self.healths:Iter() do
+		if limb == "head" then
+			tmp, tmp1, tmp2 = self:Apply(h_power * 1/2, 0, limb)
+		elseif limb == "torso" then
+			tmp, tmp1, tmp2 = self:Apply(b_power * 2/3, 0, limb)
+		else
+			tmp, tmp1, tmp2 = self:Apply(b_power, 0, limb)
+		end
+		power = math.max(power, tmp)
+		power1 = math.max(power1, tmp1)
+		power2 = math.max(power2, tmp2)
+	end
+	self.utils:DeteriorationArmor(
+		helmet, math.max(power1 - power2, 0), hit.strike
+	)
+	self.utils:DeteriorationArmor(
+		outfit, math.max(power1 - power2, 0), hit.strike
+	)
+	self:TurfFrom(actor, hit_info.draftsman:position(), hit_info.impulse)
+	return power
+end
+
+function AdvDamEngine:ClearState()
+end
+
+function AdvDamEngine:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+end

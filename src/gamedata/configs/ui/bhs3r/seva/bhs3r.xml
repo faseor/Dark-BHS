@@ -1,0 +1,39 @@
+<window>
+	<!-- Root -->
+	<bhs_wnd x="13" y="636" width="512" height="159" la_alpha="1" complex_mode="1" stretch="1">
+	</bhs_wnd>
+	<!-- Debug -->
+	<bhs_debug x="0" y="-15" width="512" height="15" la_alpha="1" complex_mode="1" stretch="1">
+		<text font="letterica16" r="255" g="255" b="255" a="255" align="l"/>
+	</bhs_debug>
+	<!-- Backgrounds -->
+	<bhs_blamba x="0" y="0" width="122" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_background</texture>
+	</bhs_blamba>
+	<bhs_radbg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_radiationback</texture>
+	</bhs_radbg>
+	<bhs_bleedbg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_bleedingback</texture>
+	</bhs_bleedbg>
+	<bhs_psybg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_psychopathyback</texture>
+	</bhs_psybg>
+	<bhs_chybg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_chemistryback</texture>
+	</bhs_chybg>
+	<bhs_electrobg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_electroback</texture>
+	</bhs_electrobg>
+	<!-- Shadows -->
+	<bhs_shadow x="-14" y="-14" width="150" height="148" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_shadow</texture>
+	</bhs_shadow>
+	<bhs_statshadow x="108" y="-14" width="56" height="148" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_statusshadow</texture>
+	</bhs_statshadow>
+	<!-- Status -->
+#include "ui\bhs3r\seva\bhs3r_status.xml"
+	<!-- Limbs -->
+#include "ui\bhs3r\seva\bhs3r_limbs.xml"
+</window>

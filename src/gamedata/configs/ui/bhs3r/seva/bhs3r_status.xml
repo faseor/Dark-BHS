@@ -1,0 +1,56 @@
+<bhs_health x="44" y="8" width="36" height="87" stretch="1">
+	<background x="0" y="0" width="36" height="87"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="36" height="87" stretch="1"><texture>
+		ui_hud_bhs_seva_health
+	</texture></progress>
+</bhs_health>
+<bhs_stamina x="5" y="104" width="112" height="10" horz="1" stretch="1">
+	<background x="0" y="0" width="112" height="10"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="112" height="10" stretch="1"><texture>
+		ui_hud_bhs_seva_stamina
+	</texture></progress>
+</bhs_stamina>
+<bhs_radiation x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_radiation
+	</texture></progress>
+</bhs_radiation>
+<bhs_bleeding x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_bleeding
+	</texture></progress>
+</bhs_bleeding>
+<bhs_psychopathy x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_psychopathy
+	</texture></progress>
+</bhs_psychopathy>
+<bhs_chemistry x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_chemistry
+	</texture></progress>
+</bhs_chemistry>
+<bhs_electro x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_electro
+	</texture></progress>
+</bhs_electro>

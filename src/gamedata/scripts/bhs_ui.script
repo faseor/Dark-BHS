@@ -1,0 +1,435 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local get_miliseconds = _G.time_global
+
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbg_t = {}
+dbgv = {}
+
+
+--------------------------------------------------------------------------------
+-- Fabric for UI
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(ui_type, healths_obj, stats_obj, utils_obj)
+	if ui_type == 1 then
+		return BHS_UI_SEVA("seva", healths_obj, stats_obj, utils_obj)
+	end
+	return BHS_UI_EFT(healths_obj, stats_obj, utils_obj)
+end
+
+
+--------------------------------------------------------------------------------
+class "BHS_UI" (CUIScriptWnd)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHS_UI:__init(healths_obj, stats_obj, utils_obj) super()
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.ms_update = 1000 / bhs_mcm.cfg("ui.fps")
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	self:SetAutoDelete(true)
+	self.xml = CScriptXmlInit()
+	self.timestamp_update = 0
+	self.debugs = {}
+	self.debug_last_pos = 0
+	self.bhs_root = nil
+	self.xml:ParseFile("bhs3r\\bhs3r_marks.xml")
+	self.marks_root = self.xml:InitStatic("bhs_marks", self)
+	self.marks = {}
+	self.marks.radiation = self.xml:InitStatic("bhs_mark_radiation", self.marks_root)
+	self.marks.bleeding = self.xml:InitStatic("bhs_mark_bleeding", self.marks_root)
+	self.marks.psychopathy = self.xml:InitStatic("bhs_mark_psychopathy", self.marks_root)
+	self.marks.chemistry = self.xml:InitStatic("bhs_mark_chemistry", self.marks_root)
+	self.marks.electro = self.xml:InitStatic("bhs_mark_electro", self.marks_root)
+	self.electrodanger = self.xml:InitStatic("bhs_mark_electrodanger", self.marks_root)
+	for name, cntrl in pairs(self.marks) do
+		cntrl:Show(false)
+	end
+	self.electrodanger:Show(false)
+end
+
+function BHS_UI:Update()
+	CUIScriptWnd.Update(self)
+	local cur_timestamp = get_miliseconds()
+	if cur_timestamp > self.timestamp_update then
+		self.timestamp_update = cur_timestamp + self.ms_update
+		self:UpdateBars()
+		self:UpdateMarks(delta)
+		self:UpdateElectroDamageMark(delta)
+		self:UpdateDebug()
+	end
+	local tmp = actor_menu.last_mode == 1 or main_hud_shown()
+	self.bhs_root:Show(tmp)
+	self.marks_root:Show(tmp)
+end
+
+function BHS_UI:UpdateMarks(delta)
+	for name, cntrl in pairs(self.marks) do
+		if self.stats:IsStatusActive(name) then
+			if not cntrl:IsShown() then
+				cntrl:Show(true)
+			end
+		elseif cntrl:IsShown() then
+			cntrl:Show(false)
+		end
+	end
+end
+
+function BHS_UI:UpdateElectroDamageMark(delta)
+	if self.stats:IsStatusActive("electro") then
+		local value_lvl = self.stats:GetElectroDischargeLevel()
+		local delta = self.stats:Get("electro") - value_lvl
+		if delta < 0.1 and value_lvl >= 0 then
+			local coef1 = self.utils:EaseIn(1 - self.utils:Normalize(delta, 0, 0.1), 4)
+			self.electrodanger:SetTextureColor(GetARGB(
+				255 * (1 - delta / 0.1),
+				255 * coef1, 0, 255 * (1 - coef1)
+			))
+			if not self.electrodanger:IsShown() then
+				self.electrodanger:Show(true)
+			end
+		elseif self.electrodanger:IsShown() then
+			self.electrodanger:Show(false)
+		end
+	elseif self.electrodanger:IsShown() then
+		self.electrodanger:Show(false)
+	end
+end
+
+function BHS_UI:UpdateDebug()
+	for func, cntrl in pairs(self.debugs) do
+		local text = func()
+		local type_t = type(text)
+		if type_t == "nil" or type_t == "userdata" then
+			text = type_t
+		end
+		cntrl:SetText(text)
+	end
+end
+
+function BHS_UI:dbg(func)
+	if self.debugs[func] then
+		local cntrl = self.debugs[func]
+		self.debug_last_pos = self.debug_last_pos + cntrl:GetHeight()
+		self.debugs[func] = nil
+	else
+		local cntrl = self.xml:InitTextWnd("bhs_debug", self.bhs_root)
+		local pos = cntrl:GetWndPos()
+		self.debug_last_pos = self.debug_last_pos - cntrl:GetHeight()
+		pos.y = self.debug_last_pos
+		cntrl:SetWndPos(pos)
+		self.debugs[func] = cntrl
+	end
+end
+
+function BHS_UI:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+	self.xml = nil
+	self.bhs_root = nil
+	for func, cntrl in pairs(self.debugs) do
+		self.debugs[func] = nil
+	end
+end
+
+--------------------------------------------------------------------------------
+class "BHS_UI_EFT" (BHS_UI)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHS_UI_EFT:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.bg = {}
+	self.bars = {
+		["health"] = "blamba",
+		["stamina"] = "blamba"
+	}
+	self.statuses = {
+		["radiation"] = "radiation",
+		["bleeding"] = "bleeding",
+		["psychopathy"] = "psychopathy",
+		["chemistry"] = "chemistry",
+		["electro"] = "electro"
+	}
+	self.limbs_t = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.limbs_h = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.xml:ParseFile("bhs3r\\eft\\bhs3r.xml")
+	-- Build backgrounds (invert order)
+	self.bhs_root = self.xml:InitStatic("bhs_wnd", self)
+	self.bg.electro = self.xml:InitStatic("bhs_electrobg", self.bhs_root)
+	self.bg.chemistry = self.xml:InitStatic("bhs_chybg", self.bhs_root)
+	self.bg.psychopathy = self.xml:InitStatic("bhs_psybg", self.bhs_root)
+	self.bg.bleeding = self.xml:InitStatic("bhs_bleedbg", self.bhs_root)
+	self.bg.radiation = self.xml:InitStatic("bhs_radbg", self.bhs_root)
+	self.bg.blamba = self.xml:InitStatic("bhs_blamba", self.bhs_root)
+	for _, cntrl in pairs(self.bg) do
+		cntrl:Show(false)
+	end
+	self.bg.blamba:Show(true)
+	-- Build bars
+	for name, parent in pairs(self.bars) do
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name, self.bg[parent]
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.bars[name] = cntrl
+	end
+	-- Build statuses
+	for name, parent in pairs(self.statuses) do
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name, self.bg[parent]
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		cntrl:Show(false)
+		self.statuses[name] = cntrl
+	end
+	-- Build limbs
+	for name, _ in pairs(self.limbs_t) do -- temporary health
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name .. ":tmp", self.bg.blamba
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.limbs_t[name] = cntrl
+	end
+	for name, _ in pairs(self.limbs_h) do -- base health
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name .. ":main", self.bg.blamba
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.limbs_h[name] = cntrl
+	end
+	self.blamba_width = self.bg.blamba:GetWidth()
+	self.status_width = self.bg.radiation:GetWidth()
+	modxml_bhs.CorrectVanilaUI(self, 6, 0, 20, 0)
+end
+
+function BHS_UI_EFT:UpdateBars()
+	local pos = self.blamba_width
+	self.bars["health"]:SetProgressPos(self.healths:Get("health"))
+	self.bars["stamina"]:SetProgressPos(db.actor.power)
+	for name, _, value1, value2, preview1, preview2 in self.healths:Iter() do
+		self.limbs_h[name]:SetProgressPos(math.max(value1, preview1))
+		self.limbs_t[name]:SetProgressPos(math.max(value2, preview2))
+	end
+	for name, value in self.stats:Iter() do
+		local tmp = self.statuses[name]
+		local bg = self.bg[name]
+		local tmp_pos = bg:GetWndPos()
+		if tmp:GetProgressPos() ~= value then
+			if tmp:IsShown() then
+				if value == 0 then
+					tmp:Show(false)
+					bg:Show(false)
+				end
+			elseif value ~= 0 then
+				tmp:Show(true)
+				bg:Show(true)
+			end
+			tmp:SetProgressPos(value)
+		end
+		if tmp:IsShown() then
+			tmp_pos.x, pos = pos, pos + self.status_width
+			bg:SetWndPos(tmp_pos)
+		end
+	end
+end
+
+function BHS_UI_EFT:__finalize()
+	for key, value in pairs(self.bg)	do
+		self.bg[key] = nil
+	end
+	for name, parent in pairs(self.bars) do
+		self.bars[name] = nil
+	end
+	for name, parent in pairs(self.statuses) do
+		self.statuses[name] = nil
+	end
+	for name, _ in pairs(self.limbs_t) do
+		self.limbs_t[name] = nil
+	end
+	for name, _ in pairs(self.limbs_h) do
+		self.limbs_h[name] = nil
+	end
+end
+
+--------------------------------------------------------------------------------
+class "BHS_UI_SEVA" (BHS_UI)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHS_UI_SEVA:__init(name, healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.bg = {}
+	self.bars = {
+		["health"] = "blamba",
+		["stamina"] = "blamba"
+	}
+	self.statuses = {
+		["radiation"] = "radiation",
+		["bleeding"] = "bleeding",
+		["psychopathy"] = "psychopathy",
+		["chemistry"] = "chemistry",
+		["electro"] = "electro"
+	}
+	self.limbs_d = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.limbs_t = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.limbs_h = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.limbs_o = {
+		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
+		["torso"] = true, ["rightarm"] = true, ["rightleg"] = true
+	}
+	self.sd = {}
+	self.xml:ParseFile("bhs3r\\" .. name .. "\\bhs3r.xml")
+	-- Build root
+	self.bhs_root = self.xml:InitStatic("bhs_wnd", self)
+	-- Build shadows
+	self.sd.blamba = self.xml:InitStatic("bhs_shadow", self.bhs_root)
+	-- Build backgrounds (invert order)
+	self.bg.electro = self.xml:InitStatic("bhs_electrobg", self.bhs_root)
+	self.bg.chemistry = self.xml:InitStatic("bhs_chybg", self.bhs_root)
+	self.bg.psychopathy = self.xml:InitStatic("bhs_psybg", self.bhs_root)
+	self.bg.bleeding = self.xml:InitStatic("bhs_bleedbg", self.bhs_root)
+	self.bg.radiation = self.xml:InitStatic("bhs_radbg", self.bhs_root)
+	self.bg.blamba = self.xml:InitStatic("bhs_blamba", self.bhs_root)
+	for _, cntrl in pairs(self.bg) do
+		cntrl:Show(false)
+	end
+	self.bg.blamba:Show(true)
+	-- Build bars
+	for name, parent in pairs(self.bars) do
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name, self.bg[parent]
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.bars[name] = cntrl
+	end
+	-- Build statuses
+	for name, parent in pairs(self.statuses) do
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name, self.bg[parent]
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		cntrl:Show(false)
+		self.statuses[name] = cntrl
+	end
+	-- Build limbs
+	for name, _ in pairs(self.limbs_d) do -- danger
+		local static = self.xml:InitStatic(
+			"bhs_" .. name .. ":danger", self.bg.blamba
+		)
+		self.limbs_d[name] = static
+	end
+	for name, _ in pairs(self.limbs_t) do -- temporary health
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name .. ":tmp", self.bg.blamba
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.limbs_t[name] = cntrl
+	end
+	for name, _ in pairs(self.limbs_h) do -- base health
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name .. ":main", self.bg.blamba
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.limbs_h[name] = cntrl
+	end
+	for name, _ in pairs(self.limbs_o) do -- overlay
+		local cntrl = self.xml:InitProgressBar(
+			"bhs_" .. name .. ":overlay", self.bg.blamba
+		)
+		cntrl:SetRange(0, 1)
+		cntrl:SetProgressPos(0.0)
+		self.limbs_o[name] = cntrl
+	end
+	self.blamba_width = self.bg.blamba:GetWidth()
+	self.status_width = self.bg.radiation:GetWidth()
+	modxml_bhs.CorrectVanilaUI(self, 6, 0, 20, 0)
+end
+
+function BHS_UI_SEVA:UpdateBars()
+	local pos = self.blamba_width
+	self.bars["health"]:SetProgressPos(self.healths:Get("health"))
+	self.bars["stamina"]:SetProgressPos(db.actor.power)
+	for name, _, value1, value2, preview1, preview2 in self.healths:Iter() do
+		self.limbs_h[name]:SetProgressPos(math.max(value1, preview1))
+		self.limbs_t[name]:SetProgressPos(math.max(value2, preview2))
+		self.limbs_o[name]:SetProgressPos(math.max(value1, value2))
+		local tmp = self.limbs_d[name]
+		if self.healths:IsLimbEffectActive(name) then
+			if not tmp:IsShown() then tmp:Show(true) end
+		elseif tmp:IsShown() then
+			tmp:Show(false)
+		end
+	end
+	for name, value in self.stats:Iter() do
+		local tmp = self.statuses[name]
+		local bg = self.bg[name]
+		local tmp_pos = bg:GetWndPos()
+		if tmp:GetProgressPos() ~= value then
+			if tmp:IsShown() then
+				if value == 0 then
+					tmp:Show(false)
+					bg:Show(false)
+				end
+			elseif value ~= 0 then
+				tmp:Show(true)
+				bg:Show(true)
+			end
+			tmp:SetProgressPos(value)
+		end
+		if tmp:IsShown() then
+			tmp_pos.x, pos = pos, pos + self.status_width
+			bg:SetWndPos(tmp_pos)
+		end
+	end
+end
+
+function BHS_UI_SEVA:__finalize()
+	self.sd.blamba = nil
+	for key, value in pairs(self.bg)	do
+		self.bg[key] = nil
+	end
+	for name, parent in pairs(self.bars) do
+		self.bars[name] = nil
+	end
+	for name, parent in pairs(self.statuses) do
+		self.statuses[name] = nil
+	end
+	for name, _ in pairs(self.limbs_t) do
+		self.limbs_t[name] = nil
+	end
+	for name, _ in pairs(self.limbs_h) do
+		self.limbs_h[name] = nil
+	end
+	for name, _ in pairs(self.limbs_o) do
+		self.limbs_o[name] = nil
+	end
+end

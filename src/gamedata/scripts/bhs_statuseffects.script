@@ -1,0 +1,655 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local get_miliseconds = _G.time_global
+local clamp = _G.clamp
+
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbgv = {}
+local pda_tip = bhs_main.pda_tip
+
+function nmbr_frmt(num)
+	return math.floor(num * 100) / 100
+end
+local damformatter = "%s from %s, power=%s, impulse=%s, %s -> %s"
+
+
+--------------------------------------------------------------------------------
+-- Fabric
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(healths_obj, stats_obj, utils_obj)
+	return StateffectController(healths_obj, stats_obj, utils_obj)
+end
+
+
+--------------------------------------------------------------------------------
+class "StateffectController"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function StateffectController:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.handlers = {}
+	self.effects = {}
+	self:Reset()
+end
+
+function StateffectController:Reset()
+	self.is_new_bleeding = bhs_mcm.cfg("statuseffects.bleeding_enable")
+	if bhs_mcm.cfg("statuseffects.chemical_enable") then
+		if self.handlers[hit.chemical_burn] then
+			self.handlers[hit.chemical_burn]:Reset()
+		else
+			self.handlers[hit.chemical_burn] = EffectChemistry(
+				self.healths, self.stats, self.utils
+			)
+		end
+	elseif self.handlers[hit.chemical_burn] then
+		self.handlers[hit.chemical_burn]:__finalize()
+		self.handlers[hit.chemical_burn] = nil
+	end
+	if self.is_new_bleeding then
+		if self.handlers[hit.fire_wound] then
+			self.handlers[hit.fire_wound]:Reset()
+		else
+			self.handlers[hit.fire_wound] = EffectBleeding(
+				self.healths, self.stats, self.utils
+			)
+			self.handlers[hit.wound] = self.handlers[hit.fire_wound]
+		end
+	elseif self.handlers[hit.fire_wound] then
+		self.handlers[hit.fire_wound]:__finalize()
+		self.handlers[hit.fire_wound] = nil
+		self.handlers[hit.wound] = nil
+	end
+	if bhs_mcm.cfg("statuseffects.electro_enable") then
+		if self.handlers[hit.shock] then
+			self.handlers[hit.shock]:Reset()
+		else
+			self.handlers[hit.shock] = EffectElectro(
+				self.healths, self.stats, self.utils
+			)
+		end
+	elseif self.handlers[hit.shock] then
+		self.handlers[hit.shock]:__finalize()
+		self.handlers[hit.shock] = nil
+	end
+	self.effects = {}
+	if self.handlers[hit.chemical_burn] then
+		table.insert(self.effects, self.handlers[hit.chemical_burn])
+	end
+	if self.handlers[hit.fire_wound] then
+		table.insert(self.effects, self.handlers[hit.fire_wound])
+	end
+	if self.handlers[hit.shock] then
+		table.insert(self.effects, self.handlers[hit.shock])
+	end
+end
+
+function StateffectController:DamageHandler(hit_info, bone_id)
+	if self.handlers[hit_info.type] then
+		return self.handlers[hit_info.type]:Handler(hit_info, bone_id)
+	else
+		return hit_info.power
+	end
+end
+
+function StateffectController:Update(actor, game_delta, delta)
+	for _, effect in pairs(self.effects) do
+		effect:Decrease(actor, game_delta, delta)
+	end
+end
+
+function StateffectController:OnBullet(...)
+	if self.handlers[hit.fire_wound] then
+		self.handlers[hit.fire_wound]:BulletHandler(...)
+	end
+end
+
+function StateffectController:OnFootstep()
+	if self.handlers[hit.shock] then
+		self.handlers[hit.shock]:OnFootstep()
+	end
+end
+
+function StateffectController:OnLand()
+	if self.handlers[hit.shock] then
+		self.handlers[hit.shock]:OnLand()
+	end
+end
+
+function StateffectController:ReduceBuiltinBleeding()
+	if not self.is_reduce_bleeding and self.is_new_bleeding then
+		CreateTimeEvent("bhs3r", "rbb", 0.1, function()
+			local ac = db.actor
+			if ac and ac.bleeding > 0 then
+				ac:cast_Actor():conditions():ChangeBleeding(1)
+			end
+			self.is_reduce_bleeding = false
+			return true
+		end)
+		self.is_reduce_bleeding = true
+	end
+end
+
+function StateffectController:ClearState()
+	for _, obj in ipairs(self.effects) do
+		obj:ClearState()
+	end
+end
+
+function StateffectController:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+	for _, effect in pairs(self.effects) do
+		effect:__finalize()
+	end
+	self.effects = {}
+	self.handlers = {}
+end
+
+
+--------------------------------------------------------------------------------
+class "Stateffect"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Stateffect:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.TIME_FACTOR = bhs_mcm.cfg("main.timefactor")
+	self.MAX_RANK_POINTS = 30000
+	self.booster_types = {
+		[hit.chemical_burn] = CActorCondition.eBoostChemicalBurnProtection,
+		[hit.radiation] = CActorCondition.eBoostRadiationProtection,
+		[hit.telepatic] = CActorCondition.eBoostTelepaticProtection,
+	}
+end
+
+function Stateffect:Prepare(hit_info, bone_id)
+	local actor = db.actor
+	if not actor then return nil end
+	local hit_power = hit_info.power
+	local limb = self.healths:GetLimb(bone_id)
+	if not limb then
+		bone_id = self.healths:GetNearestBone(hit_info.draftsman:position())
+		limb = self.healths:GetLimb(bone_id)
+	end
+	return actor, hit_power, limb, bone_id
+end
+
+function Stateffect:CollectBeltProtect(actor, hit_type)
+	local result = 0
+	local boost_type = self.booster_types[hit_type]
+	if boost_type then
+		actor:cast_Actor():conditions():BoosterForEach(function(b_type, _, b_value)
+			dbgv["%s"] = b_type
+			if (b_type == boost_type) then
+				result = result + b_value
+			end
+		end)
+	end
+	return result
+end
+
+function Stateffect:Law(actor, effect_power, protection, effect_type)
+	return effect_power * clamp(
+		1 - protection, 0, 1
+	) * clamp(
+		self.utils:GetImmun(effect_type) -
+		self.utils:CollectABImmun(actor, effect_type),
+		0, self.utils:GetMaxImmun(effect_type)
+	)
+end
+
+function Stateffect:Apply(damage_power, limb)
+	local tmp_hp = self.healths:Change(-damage_power, limb, "tmp")
+	if tmp_hp < self.healths:Get(limb, "main") then
+		self.healths:Set(tmp_hp, limb, "main")
+	end
+end
+
+function Stateffect:Decrease()
+	error("abstract method")
+end
+
+function Stateffect:ClearState()
+	error("abstract method")
+end
+
+function Stateffect:CalcGameDelta(obj)
+	local cur_gametime = game.get_game_time()
+	if not obj.gametime then
+		obj.gametime = cur_gametime
+		return 0
+	end
+	local game_delta = cur_gametime:diffSec(obj.gametime)
+	obj.gametime = cur_gametime
+	return game_delta
+end
+
+function Stateffect:FlushGameDelta(obj)
+	obj.gametime = nil
+end
+
+function Stateffect:__finalize()
+	self.stats = nil
+	self.utils = nil
+end
+
+
+--------------------------------------------------------------------------------
+class "EffectChemistry" (Stateffect)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function EffectChemistry:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.sound_damage = sound_object("anomaly\\bfuzz_hit")
+	self:Reset()
+end
+
+function EffectChemistry:Reset()
+	self.gametime = game.get_game_time()
+	self.delta = 0
+	self.delta2 = 0
+	self.duration_decrease = bhs_mcm.cfg("statuseffects.chemical_duration") * self.TIME_FACTOR
+	self.limb_damage_coef = bhs_mcm.cfg("statuseffects.chemical_limb_damage")
+	self.rate_damage = self.sound_damage:length() / 1000 * self.TIME_FACTOR
+	self.rate_increase = 1 * self.TIME_FACTOR
+	self.status_damage = 1 / self.duration_decrease
+	self.decrease_power = 1 / self.duration_decrease
+	self.is_decreasing = false
+	self:FlushGameDelta(self)
+end
+
+function EffectChemistry:Handler(hit_info, bone_id)
+	if self.stats:IsStatusActive("chemistry") then
+		self.delta2 = self.delta2 + self:CalcGameDelta(self)
+		if self.delta2 >= self.rate_damage then
+			local tmp = self.delta2
+			self.delta2 = 0
+			return self.status_damage * tmp
+		end
+	else
+		local actor, power, limb, bone_id = self:Prepare(hit_info, bone_id)
+		if not actor then return end
+		local armor, armor_cast = self.utils:GetArmor(actor, limb == "head" and 2 or 1)
+		local protection = 0
+		if armor then
+			protection = armor_cast:GetDefHitTypeProtection(hit.chemical_burn)
+		end
+		if self:CalcGameDelta(self) > (protection * self.rate_increase) then
+			power = self:Law(
+				actor, power, protection, hit.chemical_burn
+			)
+			self.stats:Change(power, "chemistry")
+			local damage_power = power * self.limb_damage_coef
+			if damage_power > 0 then
+				self:Apply(damage_power, limb)
+				self.utils:DeteriorationArmor(
+					armor, damage_power, hit.chemical_burn
+				)
+			end
+		end
+	end
+end
+
+function EffectChemistry:Decrease(actor, delta)
+	local status = self.stats:Get("chemistry")
+	if status == 0 then
+		if self.is_decreasing then
+			self:Reset()
+		end
+		if self.stats:IsStatusActive("chemistry") then
+			self.stats:ToggleStatus(false, "chemistry")
+		end
+		if self.sound_damage:playing() then
+			self.sound_damage:stop()
+		end
+		return
+	end
+	if status == 1 and not self.stats:IsStatusActive("chemistry") then
+		self.stats:ToggleStatus(true, "chemistry")
+		self:FlushGameDelta(self)
+		if not self.sound_damage:playing() then
+			self.sound_damage:play(actor, 0, 3)
+		end
+	end
+	if not self.is_decreasing then self.is_decreasing = true end
+	if self.stats:IsStatusActive("chemistry") then
+		self.delta = self.delta + delta
+		if self.delta > self.rate_damage then
+			local h = hit()
+			h.type = hit.chemical_burn
+			h.power, h.impulse = self.status_damage * self.delta, 0
+			h.direction, h.draftsman = vector():set(0, -1, 0), actor
+			actor:hit(h)
+			self.delta = 0
+		end
+	end
+	self.stats:Change(
+		-(self.decrease_power +
+			self.utils:CollectABImmun(actor, hit.chemical_burn) +
+			self:CollectBeltProtect(actor, hit.chemical_burn)
+		) * delta * self.healths:Get("torso", "tmp"),
+		"chemistry"
+	)
+end
+
+function EffectChemistry:ClearState()
+	self:__finalize()
+end
+
+function EffectChemistry:__finalize()
+	if self.stats:IsStatusActive("chemistry") then
+		self.stats:ToggleStatus(false, "chemistry")
+	end
+	self:Reset()
+end
+
+
+--------------------------------------------------------------------------------
+class "EffectBleeding" (Stateffect)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function EffectBleeding:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.sound_damage = sound_object("anomaly\\anomaly_body_tear_1")
+	self:Reset()
+end
+
+function EffectBleeding:Reset()
+	self.duration_resistance = 10 * self.TIME_FACTOR
+	self.gametime_resistance = game.get_game_time()
+	self.duration_blink = 2 * self.TIME_FACTOR
+	self.delta_blink = 0
+	self.booster_factor = bhs_mcm.cfg("statuseffects.bleeding_speed_factor")
+	self.firewound_factor = bhs_mcm.cfg("statuseffects.bleeding_bullet_factor")
+	self.default_wound_size = 0.01
+	self.accumulated_damage = 0
+	self.accumulated_rank = 0
+	self.num_damages = 0
+	self.increase_coef = bhs_mcm.cfg("statuseffects.bleeding_scale")
+	self.decrease_power = SYS_GetParam(
+		2, "actor_condition", "wound_incarnation_v"
+	) * self.booster_factor
+	self.stats:ToggleStatus(false, "bleeding")
+	self.is_decreasing = false
+end
+
+function EffectBleeding:Handler(hit_info, bone_id)
+	local actor, power, limb, bone_id = self:Prepare(hit_info, bone_id)
+	if not actor then return hit_info.power end
+	local armor, armor_cast
+	local protection = 0
+	armor, armor_cast = self.utils:GetArmor(actor, limb == "head" and 2 or 1)
+	if armor then
+		if hit_info.type == hit.fire_wound then
+			protection = armor_cast:GetBoneArmor(bone_id)
+		else
+			protection = armor_cast:GetDefHitTypeProtection(hit.wound)
+		end
+	end
+	self.cur_params = { protection, power }
+	self.num_damages = self.num_damages + 1
+	self.accumulated_damage = self.accumulated_damage + power
+	local draft, rank = hit_info.draftsman, 0
+	if IsStalker(draft) then
+		rank = draft:character_rank()
+	else
+		rank = actor:character_rank()
+	end
+	self.accumulated_rank = self.accumulated_rank + rank
+	if hit_info.type == hit.fire_wound then
+		if self.cur_bullet then self:ResolveHit(hit.fire_wound) end
+	else
+		self:ResolveHit(hit.wound)
+	end
+	return hit_info.power
+end
+
+function EffectBleeding:BulletHandler(section, ...)
+	self.cur_bullet = section
+	if self.cur_params then self:ResolveHit(hit.fire_wound) end
+end
+
+function EffectBleeding:ResolveHit(hit_type)
+	local cur_timestamp, actor = get_miliseconds(), db.actor
+	local cur_gametime = game.get_game_time()
+	if not actor then return end
+	local power = self.cur_params[2]
+	local protection = self.cur_params[1]
+	if hit_type == hit.fire_wound then
+		power = (SYS_GetParam(
+			2, self.cur_bullet, "wm_size"
+		) or self.default_wound_size) * self.firewound_factor
+	end
+	local damage = self:Law(actor, power, protection, hit_type) * self.utils:EaseIn(clamp(
+		cur_gametime:diffSec(self.gametime_resistance) / self.duration_resistance, 0, 1
+	), 3)
+	if math.random() * power < damage then
+		self.stats:Change(damage * self.increase_coef, "bleeding")
+	end
+	self.cur_bullet = nil
+	self.cur_params = nil
+end
+
+function EffectBleeding:Decrease(actor, delta)
+	local status = self.stats:Get("bleeding")
+	if self.stats:IsStatusActive("bleeding") then
+		self.delta_blink = self.delta_blink + delta
+		if self.delta_blink > self.duration_blink then
+			self.delta_blink = 0
+			self.stats:ToggleStatus(false, "bleeding")
+		end
+	end
+	if status == 0 then
+		if self.is_decreasing then self:Reset() end
+		return
+	end
+	if status == 1 then
+		local damage = self.accumulated_damage / self.num_damages
+		local rank = self.accumulated_rank / self.num_damages
+		damage = self:Law(actor, damage, 0, hit.wound)
+		damage = damage / (damage + actor:character_rank() / rank) +
+			(0.25* math.min(rank/self.MAX_RANK_POINTS, 1))
+		self.healths:Change(-damage, "health")
+		self.stats:Set(0, "bleeding")
+		self:Reset()
+		self.stats:ToggleStatus(true, "bleeding")
+		self.gametime_resistance = game.get_game_time()
+		self.sound_damage:play_no_feedback(actor, sound_object.s2d, 0, actor:position(), 0.9)
+	else
+		if not self.is_decreasing then self.is_decreasing = true end
+		local result = self.decrease_power
+		actor:iterate_belt(function(_, obj)
+			result = result + SYS_GetParam(
+				2, obj:section(), "bleeding_restore_speed", 0
+			) * (obj:condition() or 1)
+		end)
+		local condition = actor:cast_Actor():conditions()
+		condition:BoosterForEach(function(b_type, _, b_value)
+			if (b_type == CActorCondition.eBoostBleedingRestore) then
+				result = result + b_value
+			end
+		end)
+		self.stats:Change(-result * delta * condition:GetSatiety() * self.healths:Get("torso", "tmp"), "bleeding")
+	end
+end
+
+function EffectBleeding:ClearState()
+	self:Reset()
+end
+
+function EffectBleeding:__finalize()
+	self:Reset()
+end
+
+
+--------------------------------------------------------------------------------
+class "EffectElectro" (Stateffect)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function EffectElectro:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	local actor = db.actor
+	self.position = actor and actor:position() or vector:set(0, 0, 0)
+	self.sound_damage = sound_object("anomaly\\electra_blast1")
+	self.sound_isactive = sound_object("anomaly\\electra_idle1")
+	self:Reset()
+end
+
+function EffectElectro:Reset()
+	self.footstep_factor = bhs_mcm.cfg("statuseffects.electro_footstep_factor")
+	self.status_damage = 0
+	self.duration_decrease = bhs_mcm.cfg("statuseffects.electro_duration") * self.TIME_FACTOR
+	self.limb_damage_coef = bhs_mcm.cfg("statuseffects.electro_limb_damage")
+	self.status_damage_on_land = bhs_mcm.cfg("statuseffects.electro_land_damage")
+	self.decrease_power = 1/self.duration_decrease
+	self.stats:SetElectroDischargeLevel(-1)
+	self.is_land_damage = false
+	self.is_avoid_damage_on_jump = false
+	self.is_decreasing = false
+end
+
+function EffectElectro:Handler(hit_info, bone_id)
+	if self.stats:IsStatusActive("electro") then
+		if self.stats:Get("electro") <= self.stats:GetElectroDischargeLevel() then
+			self:RecalcDamageLevel()
+			if IsMoveState("mcJump") or IsMoveState("mcFall") then
+				self.is_avoid_damage_on_jump = true
+				return 0
+			end
+			return self.status_damage
+		end
+		if self.is_land_damage then
+			self.is_land_damage = false
+			self:RecalcDamageLevel()
+			self.stats:Change(-self.status_damage_on_land, "electro")
+			if self.is_avoid_damage_on_jump then
+				self.is_avoid_damage_on_jump = false
+				return 0
+			end
+			return self.status_damage_on_land
+		end
+	else
+		local actor, power, limb, bone_id = self:Prepare(hit_info, bone_id)
+		if not actor then return end
+		local armor, armor_cast
+		armor, armor_cast = self.utils:GetArmor(actor, limb == "head" and 2 or 1)
+		local protection = 0
+		if armor then
+			protection = armor_cast:GetDefHitTypeProtection(hit.shock)
+		end
+		self.status_damage_on_land = math.min(self.status_damage_on_land, hit_info.power)
+		power = self:Law(actor, power, protection, hit.shock)
+		self.stats:Change(power, "electro")
+		local damage_power = power * self.limb_damage_coef
+		if damage_power > 0 then
+			self:Apply(damage_power, limb)
+			self.utils:DeteriorationArmor(
+				armor, damage_power, hit.shock
+			)
+		end
+	end
+end
+
+function EffectElectro:Decrease(actor, delta)
+	local status = self.stats:Get("electro")
+	if status == 0 then
+		if self.is_decreasing then
+			self:Reset()
+		end
+		if self.stats:IsStatusActive("electro") then
+			self.stats:ToggleStatus(false, "electro")
+		end
+		if self.sound_isactive:playing() then
+			self.sound_isactive:stop()
+		end
+		return
+	end
+	if status == 1 and not self.stats:IsStatusActive("electro") then
+		self.stats:ToggleStatus(true, "electro")
+		self:RecalcDamageLevel()
+	end
+	if not self.is_decreasing then self.is_decreasing = true end
+	if self.stats:IsStatusActive("electro") then
+		self:InflictDamage(actor, self.decrease_power * delta)
+		if not self.sound_isactive:playing() then
+			self.sound_isactive:play(actor, 0, 3)
+		end
+	end
+	self:Change(actor, self.decrease_power * self.healths:Get("torso", "tmp"), delta)
+end
+
+function EffectElectro:OnFootstep()
+	local actor, status = db.actor, self.stats:Get("electro")
+	if not actor then return end
+	local pos = self.position
+	self.position = actor:position()
+	if not self.is_decreasing then return end
+	local delta = pos:distance_to_sqr(self.position) * self.footstep_factor
+	if self.stats:IsStatusActive("electro") then
+		self:InflictDamage(actor, self.decrease_power * delta)
+	end
+	self:Change(actor, self.decrease_power, delta)
+end
+
+function EffectElectro:OnLand()
+	local actor, status = db.actor, self.stats:Get("electro")
+	if not actor then return end
+	local pos = self.position
+	self.position = actor:position()
+	if not self.is_decreasing then return end
+	local delta = pos:distance_to_sqr(self.position) * self.footstep_factor
+	if self.stats:IsStatusActive("electro") then
+		self.is_land_damage = true
+		self:InflictDamage(actor, self.decrease_power * delta)
+	end
+	self:Change(actor, self.decrease_power, delta)
+end
+
+function EffectElectro:InflictDamage(actor, damage)
+	if self.stats:Get("electro") < self.stats:GetElectroDischargeLevel() then
+		local h = hit()
+		h.type = hit.shock
+		h.power, h.impulse = self.status_damage, 0
+		h.direction, h.draftsman = vector():set(0, -1, 0), actor
+		actor:hit(h)
+		self.sound_damage:play_no_feedback(actor, sound_object.s2d, 0, actor:position(), 0.9)
+	else
+		self.healths:Change(-self:Law(actor, damage, 0, hit.shock), "health")
+	end
+end
+
+function EffectElectro:RecalcDamageLevel()
+	local tmp = self.stats:GetElectroDischargeLevel()
+	local result = math.random() - (1 - self.stats:Get("electro"))
+	self.status_damage = (tmp <= result and 1 or tmp) - result
+	self.stats:SetElectroDischargeLevel(result)
+end
+
+function EffectElectro:Change(actor, dec_power, delta)
+	dec_power = dec_power + self.utils:CollectABImmun(actor, hit.shock)
+	dec_power = dec_power + self:CollectBeltProtect(actor, hit.shock)
+	self.stats:Change(
+		-math.max(dec_power, self.decrease_power) * delta,
+		"electro"
+	)
+end
+
+function EffectElectro:ClearState()
+	self:__finalize()
+end
+
+function EffectElectro:__finalize()
+	if self.stats:IsStatusActive("electro") then
+		self.stats:ToggleStatus(false, "electro")
+	end
+	self:Reset()
+end

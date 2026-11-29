@@ -1,0 +1,126 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local clamp = _G.clamp
+local inner_obj = nil
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbgv = {}
+function nmbr_frmt(num)
+	return math.floor(num * 100) / 100
+end
+local damformatter = "%s from %s, power=%s, impulse=%s, %s -> %s"
+
+
+--------------------------------------------------------------------------------
+-- Fabric
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Create(healths_obj, stats_obj, utils_obj)
+	return DamageTransformer(healths_obj, stats_obj, utils_obj)
+end
+
+
+--------------------------------------------------------------------------------
+class "DamageTransformer"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function DamageTransformer:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.MAX_RANK_POINTS = 30000
+	self.handlers = {}
+	self.handlers["monolith"] = self.Handler_Monolith
+	self.handlers["greh"] = self.Handler_Sin
+	self.handlers["isg"] = self.Handler_ISG
+	inner_obj = self
+	self:Reset()
+end
+
+function DamageTransformer:Reset()
+	self.difficulty_monolith = bhs_mcm.cfg("generatedamage.monolith_intensity")
+	self.difficulty_isg = bhs_mcm.cfg("generatedamage.isg_intensity")
+	self.difficulty_sin = bhs_mcm.cfg("generatedamage.sin_intensity")
+	self.hits_queue = {}
+end
+
+function DamageTransformer:Transform(hit_info, bone_id)
+	local draft = hit_info.draftsman
+	local result = {}
+	if IsStalker(draft) then
+		local handler = self.handlers[character_community(draft)]
+		if handler then
+			table.insert(result, handler(self, hit_info, bone_id))
+		end
+	end
+	return result
+end
+
+function DamageTransformer:Handler_Monolith(hit_info, bone_id)
+	return generate_hit_type1(hit.chemical_burn, hit_info, self.difficulty_monolith)
+end
+
+function DamageTransformer:Handler_Sin(hit_info, bone_id)
+	return generate_hit_type2(hit.telepatic, hit_info, self.difficulty_sin)
+end
+
+function DamageTransformer:Handler_ISG(hit_info, bone_id)
+	return generate_hit_type1(hit.shock, hit_info, self.difficulty_isg)
+end
+
+function DamageTransformer:DamageProcess(order, hit_info, bone_id)
+	table.insert(self.hits_queue, hit_info)
+end
+
+function DamageTransformer:Update(actor, game_delta, delta)
+	for i, h in ipairs(self.hits_queue) do
+		h.draftsman = actor
+		actor:hit(h)
+	end
+	if #self.hits_queue > 0 then self.hits_queue = {} end
+end
+
+function DamageTransformer:ClearState()
+	self:Reset()
+end
+
+function DamageTransformer:__finalize()
+	self.hits_queue = {}
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+end
+
+
+--------------------------------------------------------------------------------
+-- Utils
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function generate_hit_type1(hit_type, hit_info, intensity)
+	local draft = hit_info.draftsman
+	local h = hit()
+	h.type = hit_type
+	h.power = hit_info.power * intensity
+	h.impulse = hit_info.impulse
+	h.direction, h.draftsman = hit_info.direction, draft
+	return h
+end
+
+function generate_hit_type2(hit_type, hit_info, intensity)
+	local draft = hit_info.draftsman
+	local draft_coef = clamp(draft:character_rank() / inner_obj.MAX_RANK_POINTS, 0, 1)
+	local actor_coef = clamp(db.actor:character_rank() / inner_obj.MAX_RANK_POINTS, 0, 1)
+	local h = hit()
+	h.type = hit_type
+	h.power = hit_info.power - (
+		hit_info.power / math.pow(draft_coef + 1, 1 + intensity - actor_coef)
+	)
+	h.impulse = hit_info.impulse
+	h.direction, h.draftsman = hit_info.direction, draft
+	return h
+end

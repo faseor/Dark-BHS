@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+	<string id="st_bhs_deals_damage"><text>
+		наносит урон
+	</text></string>
+	<string id="st_bhs_Insignificantly"><text>
+		незначительно
+	</text></string>
+	<string id="st_bhs_moderately"><text>
+		умеренно
+	</text></string>
+	<string id="st_bhs_noticeably"><text>
+		ощутимо
+	</text></string>
+	<string id="st_bhs_highly"><text>
+		чрезвычайно
+	</text></string>
+	<string id="st_bhs_incredible"><text>
+		невероятно
+	</text></string>
+	<string id="st_bhs_exorbitant"><text>
+		запредельно
+	</text></string>
+	<string id="st_bhs_rehabilitate"><text>
+		реабилитирует
+	</text></string>
+	<string id="st_bhs_heal"><text>
+		лечит
+	</text></string>
+	<string id="st_bhs_head"><text>
+		голова
+	</text></string>
+	<string id="st_bhs_torso"><text>
+		тело
+	</text></string>
+	<string id="st_bhs_lelfarm"><text>
+		левая рука
+	</text></string>
+	<string id="st_bhs_rightarm"><text>
+		правая рука
+	</text></string>
+	<string id="st_bhs_leftleg"><text>
+		левая нога
+	</text></string>
+	<string id="st_bhs_rightleg"><text>
+		правая нога
+	</text></string>
+	<string id="st_bhs_botharms"><text>
+		руки
+	</text></string>
+	<string id="st_bhs_bothlegs"><text>
+		ноги
+	</text></string>
+	<string id="st_bhs_alllimbs"><text>
+		все конечности
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r"><text>
+		Dark BHS
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_main"><text>
+		Основные настройки
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_enable"><text>
+		Включи меня
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_damenginetype"><text>
+		Движок урона
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_dam_original"><text>
+		Оригинальный
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_dam_advanced"><text>
+		Продвинутый
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_medprofile"><text>
+		Профиль медицины
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_original"><text>
+		Оригинал
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_new"><text>
+		Новый
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_med_simple"><text>
+		Упрощенный
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_damgenenable"><text>
+		Включить генерацию урона
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_statsenable"><text>
+		Включить статус-эффекты
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_limbsenable"><text>
+		Включить эффекты конечностей
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_sleepheal"><text>
+		Включить лечение во сне
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_main_uiskin"><text>
+		Вид HUD
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_eft"><text>
+		EFT
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_seva"><text>
+		Candy Seva
+	</text></string>
+	<string id="ui_mcm_lst_bhs3r_ui_assault"><text>
+		Winter Assault
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_damengine"><text>
+		Настройки урона
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo1"><text>
+		Общие настройки
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_blockdamage"><text>
+		Включить блокировку урона здоровыми конечностями
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_healthreduce"><text>
+		Время убавления временного здоровья конечностей
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo2"><text>
+		Настройки продвинутого движка
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_doublearmor"><text>
+		Включить двойную броню для головы
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_deteriorationarmor"><text>
+		Включить деградацию брони
+	</text></string>
+	<string id="ui_mcm_bhs3r_textinfo3"><text>
+		Настройки оригинального движка
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damengine_scale"><text>
+		Коэффициент урона
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_statseffects"><text>
+		Статус-эффекты
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicalenable"><text>
+		Включить отравление
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicalduration"><text>
+		Продолжительность отравления
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_chemicallimbdamage"><text>
+		Коэффициент урона по конечностям
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingenable"><text>
+		Заменить кровотечение
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingscale"><text>
+		Коэффициент прироста кровотечения
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingspeedfactor"><text>
+		Динамика кровотечения
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_bleedingbulletfactor"><text>
+		Прирост кровотечения от пули
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electroenable"><text>
+		Включить электрошок
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electroduration"><text>
+		Продолжительность электрошока
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrofootstepfactor"><text>
+		Мощность электрошока при движении
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrolanddamage"><text>
+		Мощность электроудара при прыжке
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrolimbdamage"><text>
+		Коэффициент урона по конечностям
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_limbeffects"><text>
+		Эффекты конечностей
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_head"><text>
+		Порог эффекта для головы
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_rightarm"><text>
+		Порог эффекта для правой руки
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_leftarm"><text>
+		Порог эффекта для  левой руки
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_legs"><text>
+		Порог эффекта для ног
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_dropchance"><text>
+		Максимальный шанс выпадения оружия
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakestand"><text>
+		Коэффициент раскачивания оружия при положение стоя
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakecrouch"><text>
+		Коэффициент раскачивания оружия при положение вприсяди
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakelay"><text>
+		Коэффициент раскачивания оружия при положение лежа
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_limbeffects_shakescope"><text>
+		Коэффициент раскачивания оружия при установленном прицеле
+	</text></string>
+	<string id="ui_mcm_menu_bhs3r_damgenerator"><text>
+		Урон от группировок
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_monolithintensity"><text>
+		Коэффициент кислотного урона от Монолита
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_isgintensity"><text>
+		Коэффициент электрического урона от ИСГ
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_damgenerator_sinintensity"><text>
+		Коэффициент психического урона от Греха
+	</text></string>
+</string_table>

@@ -1,0 +1,32 @@
+<window>
+	<!-- Root -->
+	<bhs_wnd x="0" y="656" width="512" height="171" la_alpha="1" complex_mode="1" stretch="1">
+	</bhs_wnd>
+	<!-- Debug -->
+	<bhs_debug x="0" y="-15" width="512" height="15" la_alpha="1" complex_mode="1" stretch="1">
+		<text font="letterica16"  r="255" g="255" b="255" a="255" align="l"/>
+	</bhs_debug>
+	<!-- Backgrounds -->
+	<bhs_blamba x="0" y="0" width="127" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_background</texture>
+	</bhs_blamba>
+	<bhs_radbg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_radiationback</texture>
+	</bhs_radbg>
+	<bhs_bleedbg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_bleedingback</texture>
+	</bhs_bleedbg>
+	<bhs_psybg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_psychopathyback</texture>
+	</bhs_psybg>
+	<bhs_chybg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_chemistryback</texture>
+	</bhs_chybg>
+	<bhs_electrobg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_electroback</texture>
+	</bhs_electrobg>
+	<!-- Status -->
+#include "ui\bhs3r\eft\bhs3r_status.xml"
+	<!-- Limbs -->
+#include "ui\bhs3r\eft\bhs3r_limbs.xml"
+</window>

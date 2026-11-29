@@ -1,0 +1,209 @@
+local DEFAULT_W, DEFAULT_H = 1024, 768
+local screen_w, screen_h = DEFAULT_W, DEFAULT_H
+local ui_defaults = {}
+local is_vanila_ui_corrected = false
+local xml_files = {
+	["ui\\bhs3r\\eft\\bhs3r.xml"] = true,
+	["ui\\bhs3r\\seva\\bhs3r.xml"] = true,
+}
+local targunctions = {
+	["x"] = function(value, coef_w, coef_h, coef_m)
+		value = tonumber(value)
+		if value > (DEFAULT_W / 2) then
+			return math.floor(value + (value - value * coef_w * coef_m))
+		end
+		return math.floor(value * coef_w * coef_m)
+	end,
+	["y"] = function(value, coef_w, coef_h, coef_m)
+		value = tonumber(value)
+		if value > (DEFAULT_H / 2) then
+			return math.floor(value + (value - value * coef_h * coef_m))
+		end
+		return math.floor(value * coef_h * coef_m)
+	end,
+	["width"] = function(value, coef_w, coef_h, coef_m)
+		return math.floor(tonumber(value) * coef_w * coef_m)
+	end,
+	["height"] = function(value, coef_w, coef_h, coef_m)
+		return math.floor(tonumber(value) * coef_h * coef_m)
+	end
+}
+
+function RestoreVanilaUI()
+	if not is_vanila_ui_corrected then return end
+	local vui = actor_status.HUD
+	if vui then
+		vui.dialog:SetWndPos(ui_defaults.dialog)
+	end
+	local m_ui_hud_stats = ActorMenu:get_maingame().m_ui_hud_states
+	if m_ui_hud_stats then
+		m_ui_hud_stats.m_ui_health_bar:SetWndPos(ui_defaults.m_ui_health_bar)
+		m_ui_hud_stats.m_ui_stamina_bar:SetWndPos(ui_defaults.m_ui_stamina_bar)
+		m_ui_hud_stats.m_ui_psy_bar:SetWndPos(ui_defaults.m_ui_psy_bar)
+		m_ui_hud_stats.m_back:SetWndPos(ui_defaults.m_back)
+	end
+	local messages_menu = ActorMenu:get_messages_menu()
+	if messages_menu then
+		messages_menu:SetWndPos(ui_defaults.messages_menu)
+	end
+	is_vanila_ui_corrected = false
+end
+
+function CorrectVanilaUI(
+	ui_obj,
+	correct_msgs_x, correct_msgs_y,
+	correct_minimap_x, correct_minimap_y
+)
+	if is_vanila_ui_corrected then return end
+	local vui = actor_status.HUD
+	local vui_new_pos = ui_obj.bhs_root:GetWndPos()
+	if vui then
+		local cur_pos = ui_obj.bhs_root:GetWndPos()
+		local new_pos = vector2():set(cur_pos.x, cur_pos.y)
+		new_pos.y = new_pos.y - vui.dialog:GetHeight()
+		ui_defaults.dialog = vector2():set(vui.dialog:GetWndPos())
+		vui.dialog:SetWndPos(new_pos)
+		vui_new_pos = new_pos
+	else
+		vui_new_pos = vector2():set(vui_new_pos.x, vui_new_pos.y)
+	end
+	local max_y = 0
+	local tmp = ActorMenu:get_maingame().m_ui_hud_states
+	ui_defaults.m_ui_health_bar = vector2():set(tmp.m_ui_health_bar:GetWndPos())
+	ui_defaults.m_ui_stamina_bar = vector2():set(tmp.m_ui_stamina_bar:GetWndPos())
+	ui_defaults.m_ui_psy_bar = vector2():set(tmp.m_ui_psy_bar:GetWndPos())
+	ui_defaults.m_back = vector2():set(tmp.m_back:GetWndPos())
+	tmp.m_ui_health_bar:SetWndPos(vector2():set(9999, 9999))
+	tmp.m_ui_stamina_bar:SetWndPos(vector2():set(9999, 9999))
+	tmp.m_ui_psy_bar:SetWndPos(vector2():set(9999, 9999))
+	max_y = tmp.m_back:GetWndPos().y
+	tmp.m_back:SetWndPos(vector2():set(9999, 9999))
+	local msgs_pos = vector2():set(
+		0 - correct_msgs_x,
+		0 - correct_msgs_y - math.abs(vui_new_pos.y - max_y)
+	)
+	ui_defaults.messages_menu = vector2():set(ActorMenu:get_messages_menu():GetWndPos())
+	ActorMenu:get_messages_menu():SetWndPos(msgs_pos)
+	--[[
+	local minimap = ActorMenu:get_maingame().UIZoneMap:Background()
+	local minimap_orig_pos = minimap:GetWndPos()
+	local minimap_pos = vector2():set(
+		minimap_orig_pos.x - correct_minimap_x,
+		minimap_orig_pos.y - correct_minimap_y
+	)
+	minimap:SetWndPos(minimap_pos)
+	minimap = ActorMenu:get_maingame().UIZoneMap:MapFrame()
+	minimap_orig_pos = minimap:GetWndPos()
+	minimap_pos = vector2():set(
+		minimap_orig_pos.x - correct_minimap_x,
+		minimap_orig_pos.y - correct_minimap_y
+	)
+	minimap:SetWndPos(minimap_pos)
+	--]]
+	is_vanila_ui_corrected = true
+end
+
+actor_status.get_radiation = function(visual)
+	if (not visual) then
+		return db.actor.radiation
+	end
+	return 0
+end
+
+function calc_pos_and_size(attributes, coef_w, coef_h, coef_m, result)
+	if not attributes or not is_not_empty(attributes) then return end
+	local i = 0
+	for name, value in pairs(attributes) do
+		if result[name] and value ~= 0 then
+			attributes[name] = targunctions[name](value, coef_w, coef_h, coef_m)
+			i = i + 1
+		end
+	end
+	if i == 0 then
+		attributes = nil
+	end
+	return attributes
+end
+
+function process(obj)
+	local function recursive_process(elem, coef_w, coef_h, coef_m, defaults)
+		obj:iterateChildren(elem, function(e, i)
+			if not obj:isElement(e) then return end
+			local result = calc_pos_and_size(obj:getElementAttr(e), coef_w, coef_h, coef_m, defaults)
+			if result then
+				obj:setElementAttr(e, result)
+			end
+			recursive_process(e, coef_w, coef_h, coef_m, defaults)
+		end)
+	end
+	recursive_process(
+		obj:getRoot(),
+		DEFAULT_W / screen_w, DEFAULT_H / screen_h,
+		screen_h / DEFAULT_H,
+		{ ["x"] = 0, ["y"] = 0, ["width"] = 0, ["height"] = 0 }
+	)
+end
+--[[
+function process(obj)
+	local coef_w, coef_h = DEFAULT_W / screen_w, DEFAULT_H / screen_h
+	local coef_m = screen_h / DEFAULT_H
+	local result = {
+		["x"] = 0, ["y"] = 0, ["width"] = 0, ["height"] = 0
+	}
+	obj:iterateChildren(obj:getRoot(), function(e, i)
+		result = calc_pos_and_size(obj:getElementAttr(e), coef_w, coef_h, coef_m, result)
+		obj:setElementAttr(e, result)
+		result.x, result.y = 0, 0
+		obj:iterateChildren(e, function(c, j)
+			local child_name = obj:getElementName(c)
+			if child_name == "background" or child_name == "progress" then
+				obj:setElementAttr(c, result)
+			end
+		end)
+		result.width, result.height = 0, 0
+	end)
+end
+--]]
+
+function process_danger_icons(obj)
+	local tex = {
+		["ui_inGame2_triangle_Radiation_green"] = true,
+		["ui_inGame2_triangle_Radiation_yellow"] = true,
+		["ui_inGame2_triangle_Radiation_orange"] = true,
+		["ui_inGame2_triangle_Radiation_red"] = true,
+		["ui_inGame2_triangle_Fire_green"] = true,
+		["ui_inGame2_triangle_Fire_yellow"] = true,
+		["ui_inGame2_triangle_Fire_orange"] = true,
+		["ui_inGame2_triangle_Fire_red"] = true,
+		["ui_inGame2_triangle_Biological_green"] = true,
+		["ui_inGame2_triangle_Biological_yellow"] = true,
+		["ui_inGame2_triangle_Biological_orange"] = true,
+		["ui_inGame2_triangle_Biological_red"] = true,
+		["ui_inGame2_triangle_Psy_green"] = true,
+		["ui_inGame2_triangle_Psy_yellow"] = true,
+		["ui_inGame2_triangle_Psy_orange"] = true,
+		["ui_inGame2_triangle_Psy_red"] = true,
+	}
+	local tmp = obj:query("file[name=ui\\ui_actor_hint_wnd]")
+	tmp = tmp[1]
+	obj:iterateChildren(tmp, function(e, i)
+		local attrs = obj:getElementAttr(e)
+		local id = attrs["id"]
+		if tex[id] then
+			tex[id] = nil
+			attrs["x"], attrs["y"] = 1500, 500
+			obj:setElementAttr(e, attrs)
+		end
+	end)
+end
+
+function on_xml_read()
+	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
+		screen_w, screen_h = device().width, device().height
+		if xml_files[xml_file_name] then
+			process(xml_obj)
+		elseif xml_file_name == "ui\\textures_descr\\ui_actor_hint_wnd.xml" then
+			process_danger_icons(xml_obj)
+		end
+    end)
+end

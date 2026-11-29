@@ -1,0 +1,894 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local get_miliseconds = _G.time_global
+
+
+--------------------------------------------------------------------------------
+-- Debug
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local dbgv = {}
+local pda_tip = bhs_main.pda_tip
+local damformatter = "%s from %s, power=%s, impulse=%s, %s -> %s"
+function nmbr_frmt(num)
+	return math.floor(num * 100) / 100
+end
+
+
+--------------------------------------------------------------------------------
+class "BHSHealth"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHSHealth:__init()
+	self.limbs = {
+		["head"] = {}, ["torso"] = {},
+		["leftarm"] = {}, ["rightarm"] = {},
+		["leftleg"] = {}, ["rightleg"] = {}
+	}
+	for limb, _ in pairs(self.limbs) do
+		self.limbs[limb] = {
+			health = {
+				["tmp"] = 1, ["main"] = 1,
+				["preview"] = { ["tmp"] = 0, ["main"] = 0 }
+			},
+			near = {},
+			bones = {},
+			status = false
+		}
+	end
+	self.limbs["head"].near = { "torso", "leftarm" }
+	self.limbs["torso"].near = { "head", "rightarm" }
+	self.limbs["leftarm"].near = { "head", "rightarm", "leftleg" }
+	self.limbs["rightarm"].near = { "torso", "leftarm", "rightleg"}
+	self.limbs["leftleg"].near = { "leftarm", "rightleg" }
+	self.limbs["rightleg"].near = { "rightarm", "leftleg" }
+	self.bones = {}
+	self.is_limb_builded = false
+end
+
+function BHSHealth:Get(limb, ...)
+	if limb == "health" then
+		return db.actor and db.actor.health or 0
+	end
+	local result = self.limbs[limb].health
+	for i, name in ipairs{...} do
+		if type(result) == "table" then
+			result = result[name]
+		end
+	end
+	return result
+end
+
+function BHSHealth:Set(value, limb, ...)
+	if limb == "health" then
+		local actor = db.actor
+		if not actor then return 0 end
+		actor:set_health_ex(value)
+		return actor.health
+	end
+	local result = self.limbs[limb].health
+	for i, name in ipairs{...} do
+		if type(result[name]) == "table" then
+			result = result[name]
+		else
+			result[name] = clamp(value, 0, 1)
+			return result[name]
+		end
+	end
+end
+
+function BHSHealth:Change(value, limb, ...)
+	if limb == "health" then
+		local actor = db.actor
+		if not actor then return 0 end
+		actor:change_health(value)
+		return actor.health
+	end
+	local result = self.limbs[limb].health
+	for i, name in ipairs{...} do
+		if type(result[name]) == "table" then
+			result = result[name]
+		else
+			result[name] = clamp(result[name] + value, 0, 1)
+			return result[name]
+		end
+	end
+end
+
+function BHSHealth:IsLimbEffectActive(limb)
+	return self.limbs[limb].status
+end
+
+function BHSHealth:ToggleLimbEffect(value, limb)
+	self.limbs[limb].status = not not value
+end
+
+function BHSHealth:GetLimb(bone_id)
+	return self.bones[bone_id]
+end
+
+function BHSHealth:GetNearestBone(position)
+	local result = 1
+	local distance = math.huge
+	local pos1 = db.actor:position()
+	local pos2 = position
+	if pos1.x == pos2.x and pos1.y == pos2.y and pos1.z == pos2.z then
+		return result
+	end
+	for id, limb in ipairs(self.bones) do
+		local bone_pos = db.actor:bone_position(id)
+		local dist = pos2:distance_to_sqr(bone_pos)
+		if distance > dist then
+			result = id
+			distance = dist
+		end
+	end
+	return result
+end
+
+function BHSHealth:GetRandomBone(limb)
+	local tmp = self.limbs[limb].bones
+	return tmp[math.random(1, #tmp)]
+end
+
+function BHSHealth:Iter(start_limb)
+	local limbs = {}
+	local limbs_gone = {}
+	local radius = 0
+	local i = 1
+	if not start_limb then
+		start_limb = "head"
+	end
+	limbs_gone[start_limb] = true
+	if self.limbs[start_limb] then
+		table.insert(limbs, start_limb)
+	end
+	return function()
+		local result
+		if #limbs < i then
+			local tmp = {}
+			for _, limb in ipairs(limbs) do
+				for _, l in ipairs(self.limbs[limb].near) do
+					if not limbs_gone[l] then
+						table.insert(tmp, l)
+						limbs_gone[l] = true
+					end
+				end
+			end
+			limbs, radius, i = tmp, radius + 1, 1
+		end
+		result = limbs[i]
+		i = i + 1
+		local h = self.limbs[result]
+		if h then
+			h = h.health
+			p = h.preview
+			return result, radius, h.main, h.tmp, p.main, p.tmp
+		end
+	end
+end
+
+function BHSHealth:BuildLimbs()
+	if self.is_limb_builded then return end
+	local actor = db.actor
+	for _, name in ipairs(actor:list_bones(false)) do
+		local bone_id, zone = actor:bone_id(name), "torso"
+		if
+			string.find(name, "eye") or
+			string.find(name, "jaw") or
+			string.find(name, "neck") or
+			string.find(name, "head")
+		then
+			zone = "head"
+		else
+			if string.find(name, "_l_") then
+				zone = "left"
+			elseif string.find(name, "_r_") then
+				zone = "right"
+			end
+			if zone ~= "torso" then
+				if
+					string.find(name, "thigh") or
+					string.find(name, "calf") or
+					string.find(name, "foot") or
+					string.find(name, "toe")
+				then
+					zone = zone .. "leg"
+				else
+					zone = zone .. "arm"
+				end
+			end
+		end
+		self.bones[bone_id] = zone
+		table.insert(self.limbs[zone].bones, bone_id)
+	end
+	self.is_limb_builded = true
+end
+
+function BHSHealth:LoadState(state_data)
+	if type(state_data) == "table" then
+		for limb, params in pairs(self.limbs) do
+			local tmp_data = state_data[limb]
+			if tmp_data then
+				if type(tmp_data.tmp) == "number" then
+					params.health.tmp = clamp(tmp_data.tmp, 0, 1)
+				end
+				if type(tmp_data.main) == "number" then
+					params.health.main = clamp(tmp_data.main, 0, 1)
+				end
+			end
+		end
+	end
+end
+
+function BHSHealth:GetSaveState()
+	local result = {}
+	for limb, params in pairs(self.limbs) do
+		local tmp_data = {}
+		tmp_data.tmp = params.health.tmp
+		tmp_data.main = params.health.main
+		result[limb] = tmp_data
+	end
+	return result
+end
+
+function BHSHealth:__finalize()
+end
+
+
+--------------------------------------------------------------------------------
+class "BHSStatus"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHSStatus:__init()
+	self.stats = {
+		["radiation"] = {
+			g = function()
+				return db.actor.radiation
+			end,
+			s = function(value)
+				local actor = db.actor
+				actor:change_radiation(value - actor.radiation)
+			end,
+			c = function(value)
+				db.actor:change_radiation(value)
+			end,
+			a = false,
+		},
+		["psychopathy"] = {
+			g = function()
+				return 1 - arszi_psy.get_psy_health()
+			end,
+			s = function(value)
+				arszi_psy.set_psy_health(value)
+			end,
+			c = function(value)
+				arszi_psy.set_psy_health(1 - value - arszi_psy.get_psy_health())
+			end,
+			a = false,
+		},
+		["bleeding"] = {
+			v = 0,
+			a = false
+		},
+		["chemistry"] = {
+			v = 0,
+			a = false
+		},
+		["electro"] = {
+			v = 0,
+			a = false
+		},
+	}
+	self.electro_discharge = -1
+end
+
+function BHSStatus:Get(name)
+	local tmp = self.stats[name]
+	if not tmp then error("BHSStatus GET: invalid name") end
+	if type(tmp.v) ~= "nil" then
+		return tmp.v
+	end
+	return tmp.g()
+end
+
+function BHSStatus:Set(value, name)
+	local tmp = self.stats[name]
+	if not tmp then error("BHSStatus SET: invalid name") end
+	if type(tmp.v) ~= "nil" then
+		tmp.v = clamp(value, 0, 1)
+	else
+		tmp.s(value)
+	end
+end
+
+function BHSStatus:Change(value, name)
+	local tmp = self.stats[name]
+	if not tmp then error("BHSStatus CHANGE: invalid name") end
+	if type(tmp.v) ~= "nil" then
+		tmp.v = clamp(tmp.v + value, 0, 1)
+	else
+		tmp.c(value)
+	end
+end
+
+function BHSStatus:IsStatusActive(name)
+	local tmp = self.stats[name]
+	if not tmp then error("BHSStatus IsStatusActive: invalid name") end
+	return tmp.a
+end
+
+function BHSStatus:ToggleStatus(value, name)
+	local tmp = self.stats[name]
+	if not tmp then error("BHSStatus ToggleStatus: invalid name") end
+	tmp.a = value
+end
+
+function BHSStatus:GetElectroDischargeLevel()
+	return self.electro_discharge
+end
+
+function BHSStatus:SetElectroDischargeLevel(value)
+	self.electro_discharge = value
+end
+
+function BHSStatus:Iter()
+	local result, tmp
+	return function()
+		result, tmp = next(self.stats, result)
+		if tmp then
+			if type(tmp.v) ~= "nil" then
+				return result, tmp.v
+			end
+			return result, tmp.g()
+		end
+	end
+end
+
+function BHSStatus:LoadState(state_data)
+	if type(state_data) == "table" then
+		local tmp_data = {}
+		if bhs_mcm.cfg("statuseffects.enable") then
+			if bhs_mcm.cfg("statuseffects.chemical_enable") then
+				tmp_data.chemical_v = state_data.chemical_v
+				tmp_data.chemical_a = state_data.chemical_a
+			end
+			if bhs_mcm.cfg("statuseffects.bleeding_enable") then
+				tmp_data.bleeding_v = state_data.bleeding_v
+				tmp_data.bleeding_a = state_data.bleeding_a
+			end
+			if bhs_mcm.cfg("statuseffects.electro_enable") then
+				tmp_data.electro_discharge = state_data.electro_discharge
+				tmp_data.electro_v = state_data.electro_v
+				tmp_data.electro_a = state_data.electro_a
+			end
+		end
+		if type(tmp_data.bleeding_v) == "number" then
+			self.stats.bleeding.v = clamp(tmp_data.bleeding_v, 0, 1)
+		end
+		if type(tmp_data.chemistry_v) == "number" then
+			self.stats.chemistry.v = clamp(tmp_data.chemistry_v, 0, 1)
+		end
+		if type(tmp_data.chemistry_a) == "boolean" then
+			self.stats.chemistry.a = tmp_data.chemistry_a
+		end
+		if type(tmp_data.electro_discharge) == "number" then
+			self.electro_discharge = tmp_data.electro_discharge
+		end
+		if type(tmp_data.electro_v) == "number" then
+			self.stats.electro.v = clamp(tmp_data.electro_v, 0, 1)
+		end
+		if type(tmp_data.electro_a) == "boolean" then
+			self.stats.electro.a = tmp_data.electro_a
+		end
+	end
+end
+
+function BHSStatus:GetSaveState()
+	local result = {}
+	result.electro_discharge = self.electro_discharge
+	result.bleeding_v = self.stats.bleeding.v
+	result.chemistry_v = self.stats.chemistry.v
+	result.chemistry_a = self.stats.chemistry.a
+	result.electro_v = self.stats.electro.v
+	result.electro_a = self.stats.electro.a
+	return result
+end
+
+function BHSStatus:__finalize()
+end
+
+
+--------------------------------------------------------------------------------
+class "BHS"
+--[[----------------------------------------------------------------------------
+Центральная механика BHS3R
+--]]----------------------------------------------------------------------------
+function BHS:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.timestamp = 0
+	self.gametime = nil
+	self.is_reduce_bleeding = false
+	self.items = bhs_items.Create(self.healths, self.stats, self.utils)
+	self.regen = bhs_regenauto.BHSRegen(self.healths, self.stats, self.utils)
+	self.medic = bhs_regenauto.BHSMedic(self.healths, self.stats, self.utils)
+	self:Reset()
+	self:ActivateEvents()
+end
+
+function BHS:Reset()
+	self.ms_update = 1000 / bhs_mcm.cfg("main.fps_engine")
+	if self.damengine then
+		local engine_type = bhs_mcm.cfg("dameengine.type")
+		if self.damengine.type ~= engine_type then
+			self.damengine:__finalize()
+			self.damengine = bhs_damengine.Create(
+				engine_type, self.healths, self.stats, self.utils
+			)
+		else
+			self.damengine:Reset()
+		end
+	else
+		self.damengine = bhs_damengine.Create(
+			bhs_mcm.cfg("dameengine.type"), self.healths, self.stats, self.utils
+		)
+	end
+	if bhs_mcm.cfg("limbeffects.enable") then
+		if self.limbeffects then
+			self.limbeffects:Reset()
+		else
+			self.limbeffects = bhs_limbeffects.Create(
+				self.healths, self.stats, self.utils
+			)
+		end
+	elseif self.limbeffects then
+		self.limbeffects:__finalize()
+		self.limbeffects = nil
+	end
+	if bhs_mcm.cfg("statuseffects.enable") then
+		if self.stateffects then
+			self.stateffects:Reset()
+		else
+			self.stateffects = bhs_statuseffects.Create(self.healths, self.stats, self.utils)
+		end
+	elseif self.stateffects then
+		self.stateffects:__finalize()
+		self.stateffects = nil
+	end
+	if bhs_mcm.cfg("generatedamage.enable") then
+		if self.transformer then
+			self.transformer:Reset()
+		else
+			self.transformer = bhs_damgenerator.Create(
+				self.healths, self.stats, self.utils
+			)
+		end
+	elseif self.transformer then
+		self.transformer:__finalize()
+		self.transformer = nil
+	end
+	self.items:Reset()
+	self.regen:Reset()
+	self.is_recalc_through_damage = bhs_mcm.cfg("dameengine.through_damage")
+	self.is_sleep_heal = bhs_mcm.cfg("main.sleepheal")
+end
+
+function BHS:ActivateEvents()
+	RegisterScriptCallback("actor_on_before_hit", self)
+	RegisterScriptCallback("actor_on_hit_callback", self)
+	RegisterScriptCallback("bullet_on_hit", self)
+	RegisterScriptCallback("actor_on_update", self)
+	RegisterScriptCallback("actor_on_footstep", self)
+	RegisterScriptCallback("actor_on_land", self)
+	RegisterScriptCallback("actor_on_item_use", self)
+	RegisterScriptCallback("actor_on_sleep", self)
+	RegisterScriptCallback("actor_on_weapon_fired", self)
+	RegisterScriptCallback("actor_on_weapon_zoom_in", self)
+	RegisterScriptCallback("actor_on_weapon_zoom_out", self)
+	RegisterScriptCallback("ActorMenu_on_item_focus_receive", self)
+	RegisterScriptCallback("ActorMenu_on_item_focus_lost", self)
+	RegisterScriptCallback("ActorMenu_on_mode_changed", self)
+end
+
+function BHS:DeactivateEvents()
+	UnregisterScriptCallback("actor_on_before_hit", self)
+	UnregisterScriptCallback("actor_on_hit_callback", self)
+	UnregisterScriptCallback("bullet_on_hit", self)
+	UnregisterScriptCallback("actor_on_update", self)
+	UnregisterScriptCallback("actor_on_footstep", self)
+	UnregisterScriptCallback("actor_on_land", self)
+	UnregisterScriptCallback("actor_on_item_use", self)
+	UnregisterScriptCallback("actor_on_sleep", self)
+	UnregisterScriptCallback("actor_on_weapon_fired", self)
+	UnregisterScriptCallback("actor_on_weapon_zoom_in", self)
+	UnregisterScriptCallback("actor_on_weapon_zoom_out", self)
+	UnregisterScriptCallback("ActorMenu_on_item_focus_receive", self)
+	UnregisterScriptCallback("ActorMenu_on_item_focus_lost", self)
+	UnregisterScriptCallback("ActorMenu_on_mode_changed", self)
+end
+
+function BHS:ReduceBuiltinBleeding()
+	if self.stateffects then
+		self.stateffects:ReduceBuiltinBleeding()
+	end
+end
+
+function BHS:SpecialItemsProcess(item, sec)
+	if sec == "drug_anabiotic" then
+		self.damengine:ClearState()
+		if self.stateffects then
+			self.stateffects:ClearState()
+		end
+		if self.limbeffects then
+			self.limbeffects:ClearState()
+		end
+		if self.transformer then
+			self.transformer:ClearState()
+		end
+		self.items:ClearState()
+		return true
+	end
+end
+
+function BHS:actor_on_before_hit(s_hit, bone_id, flags)
+	local original_power = s_hit.power
+	local hits = {}
+	if self.transformer then
+		hits = self.transformer:Transform(s_hit, bone_id)
+	end
+	if self.stateffects then
+		s_hit.power = self.stateffects:DamageHandler(s_hit, bone_id)
+	end
+	if self.damengine:IsHandlerReady(s_hit) then
+		s_hit.power = self.damengine:HandlerDamage(s_hit, bone_id)
+	end
+	if not s_hit.power then
+		s_hit.power = 0
+	end
+	if self.transformer then
+		for i = 1, #hits do
+			self.transformer:DamageProcess(i, hits[i], bone_id)
+		end
+	end
+	if not self.is_recalc_through_damage then
+		s_hit.power = original_power
+	end
+end
+
+function BHS:actor_on_hit_callback(obj, amount, dir, attacker, bone_id)
+	self:ReduceBuiltinBleeding()
+end
+
+function BHS:bullet_on_hit(...)
+	if self.stateffects then
+		self.stateffects:OnBullet(...)
+	end
+end
+
+function BHS:actor_on_update()
+	local cur_timestamp, actor = get_miliseconds(), db.actor
+	local delta = cur_timestamp - self.timestamp
+	if delta < self.ms_update or not actor then return end
+	self.timestamp = cur_timestamp
+	local cur_gametime = game.get_game_time()
+	if not self.gametime then
+		self.gametime = cur_gametime
+		return
+	end
+	local game_delta = cur_gametime:diffSec(self.gametime)
+	self.gametime = cur_gametime
+	if self.stateffects then
+		self.stateffects:Update(actor, game_delta, delta)
+	end
+	if self.limbeffects then
+		self.limbeffects:UpdateEffects(actor, game_delta, delta)
+		self.limbeffects:OnUpdate(actor, game_delta, delta)
+	end
+	if self.regen then
+		self.regen:Update(actor, game_delta, delta)
+	end
+	if self.transformer then
+		self.transformer:Update(actor, game_delta, delta)
+	end
+	self.items:Update(actor, game_delta, delta)
+end
+
+function BHS:actor_on_footstep()
+	if self.stateffects then
+		self.stateffects:OnFootstep()
+	end
+	if self.limbeffects then
+		self.limbeffects:OnFootstep()
+	end
+	if self.regen then
+		self.regen:OnFootstep()
+	end
+end
+
+function BHS:actor_on_land()
+	if self.stateffects then
+		self.stateffects:OnLand()
+	end
+end
+
+function BHS:actor_on_weapon_fired()
+	if self.limbeffects then
+		self.limbeffects:OnWeaponFire()
+	end
+end
+
+function BHS:actor_on_item_use(obj, section)
+	if self:SpecialItemsProcess(obj, section) then return end
+	if self.items:IsUsable(section) then
+		self.items:Use(obj, section)
+	end
+end
+
+function BHS:actor_on_sleep(h)
+	if self.is_sleep_heal then
+		for limb in self.healths:Iter() do
+			self.healths:Change(1, limb, "tmp")
+			self.healths:Change(1, limb, "main")
+		end
+	end
+end
+
+function BHS:actor_on_weapon_zoom_in()
+	if self.limbeffects then
+		self.limbeffects:OnWeaponZoomIn()
+	end
+end
+
+function BHS:actor_on_weapon_zoom_out()
+	if self.limbeffects then
+		self.limbeffects:OnWeaponZoomOut()
+	end
+end
+
+function BHS:ActorMenu_on_item_focus_receive(obj)
+	self.items:Preview(obj, true)
+end
+
+function BHS:ActorMenu_on_item_focus_lost(obj)
+	self.items:Preview(obj, false)
+end
+
+function BHS:ActorMenu_on_mode_changed(_, new_mode)
+	if new_mode == 1 or new_mode == 4 then
+		self.items:Preview(nil, false)
+	end
+end
+
+function BHS:__finalize()
+	self:DeactivateEvents()
+	if self.damengine then
+		self.damengine:__finalize()
+		self.damengine = nil
+	end
+	if self.stateffects then
+		self.stateffects:__finalize()
+		self.stateffects = nil
+	end
+	if self.limbeffects then
+		self.limbeffects:__finalize()
+		self.limbeffects = nil
+	end
+	if self.transformer then
+		self.transformer:__finalize()
+		self.transformer = nil
+	end
+	if self.items then
+		self.items:__finalize()
+		self.items = nil
+	end
+	if self.regen then
+		self.regen:__finalize()
+		self.regen = nil
+	end
+	if self.medic then
+		self.medic:__finalize()
+		self.medic = nil
+	end
+	self.items = nil
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+end
+
+
+--------------------------------------------------------------------------------
+class "Utils"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function Utils:__init()
+	self.difficulties = {
+		[1] = "gd_novice",
+		[2] = "gd_stalker",
+		[3] = "gd_veteran",
+		[4] = "gd_master"
+	}
+	self.hit_types = {
+		[hit.burn] = "burn",
+		[hit.chemical_burn] = "chemical_burn",
+		--[hit.dummy] = "dummy",
+		[hit.explosion] = "explosion",
+		[hit.fire_wound] = "fire_wound",
+		[hit.light_burn] = "light_burn",
+		[hit.radiation] = "radiation",
+		[hit.shock] = "shock",
+		[hit.strike] = "strike",
+		[hit.telepatic] = "telepatic",
+		[hit.wound] = "wound"
+	}
+	self.booster_types = {
+		[hit.burn] = CActorCondition.eBoostBurnImmunity,
+		[hit.chemical_burn] = CActorCondition.eBoostChemicalBurnImmunity,
+		[hit.explosion] = CActorCondition.eBoostExplImmunity,
+		[hit.fire_wound] = CActorCondition.eBoostFireWoundImmunity,
+		[hit.radiation] = CActorCondition.eBoostRadiationImmunity,
+		[hit.shock] = CActorCondition.eBoostShockImmunity,
+		[hit.strike] = CActorCondition.eBoostStrikeImmunity,
+		[hit.telepatic] = CActorCondition.eBoostTelepaticImmunity,
+		[hit.wound] = CActorCondition.eBoostWoundImmunity
+	}
+	self.is_deterioration_armor = bhs_mcm.cfg("main.deterioration_armor")
+end
+
+function Utils:Reset()
+	self.immun ={}
+	self.max_immun = {}
+	local section = "actor_immunities_" .. self.difficulties[
+		self:GetGameDifficulty()
+	]
+	self.immun ={
+		[hit.fire_wound] = SYS_GetParam(
+			2, section, "fire_wound_immunity"
+		),
+		[hit.wound] = SYS_GetParam(
+			2, section, "wound_immunity"
+		),
+		[hit.strike] = SYS_GetParam(
+			2, section, "strike_immunity"
+		),
+		[hit.explosion] = SYS_GetParam(
+			2, section, "explosion_immunity"
+		),
+		[hit.dummy] = SYS_GetParam(
+			2, section, "fire_wound_immunity"
+		),
+		[hit.chemical_burn] = SYS_GetParam(
+			2, section, "chemical_burn_immunity"
+		),
+		[hit.shock] = SYS_GetParam(
+			2, section, "shock_immunity"
+		),
+	}
+	section = "actor_condition"
+	self.max_immun = {
+		[hit.fire_wound] = SYS_GetParam(
+			2, section, "max_fire_wound_protection"
+		),
+		[hit.wound] = SYS_GetParam(
+			2, section, "max_wound_protection"
+		),
+		[hit.strike] = 100,
+		[hit.explosion] = 100,
+		[hit.dummy] = 100,
+		[hit.chemical_burn] = 100,
+		[hit.shock] = 100,
+	}
+end
+
+
+function Utils:GetImmun(hit_type)
+	return self.immun[hit_type]
+end
+
+function Utils:GetMaxImmun(hit_type)
+	return self.max_immun[hit_type]
+end
+
+function Utils:GetGameDifficulty()
+	return game_difficulties.get_game_factor("actor_immunities")
+end
+
+function Utils:CollectABImmun(actor, hit_type)
+	local result = 0
+	local belt_type = self.hit_types[hit_type]
+	if belt_type then
+		belt_type = belt_type .. "_immunity"
+		actor:iterate_belt(function(_, obj)
+			local sec = SYS_GetParam(0, obj:section(), "hit_absorbation_sect")
+			result = result + SYS_GetParam(
+				2, sec, belt_type, 0
+			) * (obj:condition() or 1)
+		end)
+	end
+	local boost_type = self.booster_types[hit_type]
+	if boost_type then
+		actor:cast_Actor():conditions():BoosterForEach(function(b_type, _, b_value)
+			dbgv["%s"] = b_type
+			if (b_type == boost_type) then
+				result = result + b_value
+			end
+		end)
+	end
+	return result
+end
+
+function Utils:GetArmor(actor, index)
+	local o, o_cast, h, h_cast
+	if index > 1 then
+		h = actor:item_in_slot(12)
+		if not h then
+			o = actor:item_in_slot(7)
+			if o then
+				o_cast = o:cast_CustomOutfit()
+				if o_cast then
+					if not o_cast.bIsHelmetAvaliable then
+						h = o
+						h_cast = o_cast
+					end
+				else
+					o = nil
+				end
+			end
+		else
+			h_cast = h:cast_Helmet()
+			if not h_cast then
+				h = nil
+			end
+		end
+	end
+	if index ~= 2 then
+		if not o then
+			o = actor:item_in_slot(7)
+			o_cast = o and o:cast_CustomOutfit()
+			if not o_cast then
+				o = nil
+			end
+		end
+	else
+		return h, h_cast
+	end
+	return o, o_cast, h, h_cast
+end
+
+function Utils:DeteriorationArmor(armor, power, damage_type)
+	if self.is_deterioration_armor and armor and 0 < power and 100 > power then
+		local immun_sec = SYS_GetParam(
+			0, armor:section() or "", "immunities_sect"
+		)
+		if immun_sec then
+			local dm = SYS_GetParam(
+				2, immun_sec, (self.hit_types[damage_type] or "") .. "_immunity", 0
+			)
+			armor:set_condition(armor:condition() - dm * power)
+		end
+	end
+end
+
+function Utils:Normalize(value, min, max)
+	return normalize(value, min, max)
+end
+
+function Utils:EaseIn(value, factor)
+	return math.pow(value, factor)
+end
+
+function Utils:EaseOut(value, factor)
+	return 1 - math.pow(1 - value, factor)
+end
+
+function Utils:Easing(delta, threshold, power)
+	if delta >= threshold then return 0.0 end
+	if delta < 0 then delta = 0 end
+	return math.pow(1.0 - (delta / threshold), power or 3)
+end
+
+function Utils:__finalize()
+end

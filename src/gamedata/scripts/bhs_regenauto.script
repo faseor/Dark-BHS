@@ -1,0 +1,182 @@
+--------------------------------------------------------------------------------
+-- Vars and Constants
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+local is_actor_not_healthy = dialogs.is_actor_not_healthy
+local is_actor_injured = dialogs.is_actor_injured
+local is_actor_injured_irradiated = dialogs.is_actor_injured_irradiated
+local heal_actor_injury = dialogs.heal_actor_injury
+local heal_actor_injury_radiation = dialogs.heal_actor_injury_radiation
+local bhs_medic_obj
+
+--------------------------------------------------------------------------------
+class "BHSRegen"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHSRegen:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	self.functions = {}
+	self:Reset()
+end
+
+function BHSRegen:Reset()
+	self.TIME_FACTOR = bhs_mcm.cfg("main.timefactor")
+	self.amount = 0
+	if regen_campfires_mcm then
+		if ui_mcm and ui_mcm.get("regen_campfires/enable") then
+			self.amount = tonumber(ui_mcm.get("regen_campfires/heal_duration"))
+			if self.amount > 0 then
+				self.amount = 1 / (tonumber(self.amount) * 60)
+			end
+			if self.amount > 0 then
+				self.functions.prepare = function()
+					return regen_campfires_mcm.get_cur_campfire()
+				end
+			end
+		end
+	elseif cozy2_mcm then
+		if ui_mcm and ui_mcm.get("cozy2/enabled") then
+			self.amount = tonumber(ui_mcm.get("cozy2/heal_amount")) / 100
+			local delay = tonumber(ui_mcm.get("cozy2/heal_rate")) * 1000
+			local radius = tonumber(ui_mcm.get("cozy2/radius"))
+			if delay > 0 and self.amount > 0 then
+				self.amount = self.amount / delay
+			end
+			if self.amount > 0 and radius > 0 then
+				self.functions.prepare = function()
+					return cozy2.get_nearby_lit_campfire(radius)
+				end
+			end
+		end
+	elseif cozy then
+		self.amount = 0.005
+		local radius = 10
+		self.functions.prepare = function()
+			return cozy.get_nearby_lit_campfire(radius)
+		end
+	end
+	self.is_active = false
+end
+
+function BHSRegen:Update(actor, delta, delta2)
+	if self.is_active then
+		for limb, _ in self.healths:Iter() do
+			self.healths:Change(self.amount * delta, limb, "tmp")
+			self.healths:Change(self.amount * delta, limb, "main")
+		end
+	end
+end
+
+function BHSRegen:OnFootstep()
+	if self.functions.prepare then
+		if self.functions.prepare() then
+			self.is_active = true
+		elseif self.is_active then
+			self.is_active = false
+		end
+	end
+end
+
+function BHSRegen:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+	self.functions = {}
+end
+
+
+--------------------------------------------------------------------------------
+class "BHSMedic"
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function BHSMedic:__init(healths_obj, stats_obj, utils_obj)
+	self.healths = healths_obj
+	self.stats = stats_obj
+	self.utils = utils_obj
+	bhs_medic_obj = self
+end
+
+function BHSMedic:IsLimbDamaged()
+	for limb, _, health, tmp in self.healths:Iter() do
+		if health < 1 then
+			return true
+		end
+	end
+	return false
+end
+
+function BHSMedic:IsStatusesActivated()
+	for name, value in self.stats:Iter() do
+		if value > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+function BHSMedic:HealAllLimbs()
+	for limb, _, health, tmp in self.healths:Iter() do
+		self.healths:Change(1, limb, "tmp")
+		self.healths:Change(1, limb, "main")
+	end
+end
+
+function BHSMedic:DeactivateAllStatuses()
+	for name, value in self.stats:Iter() do
+		self.stats:Set(0, name)
+	end
+end
+
+function BHSMedic:__finalize()
+	self.healths = nil
+	self.stats = nil
+	self.utils = nil
+	bhs_medic_obj = nil
+end
+
+
+--------------------------------------------------------------------------------
+-- Utils
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function dialogs.is_actor_not_healthy(a, b)
+	local result = is_actor_not_healthy(a, b)
+	if bhs_mcm.cfg("main.enable") and bhs_medic_obj then
+		result = result or bhs_medic_obj:IsLimbDamaged() or bhs_medic_obj:IsStatusesActivated()
+	end
+	return result
+end
+
+function dialogs.is_actor_injured(a, b)
+	local result = is_actor_injured(a, b)
+	if bhs_mcm.cfg("main.enable") and bhs_medic_obj then
+		result = result or bhs_medic_obj:IsLimbDamaged() or bhs_medic_obj:IsStatusesActivated()
+	end
+	return result
+end
+
+function dialogs.is_actor_injured_irradiated(a, b)
+	local result = is_actor_injured_irradiated(a, b)
+	if bhs_mcm.cfg("main.enable") and bhs_medic_obj then
+		result = result or bhs_medic_obj:IsLimbDamaged() or bhs_medic_obj:IsStatusesActivated()
+	end
+	return result
+end
+
+function dialogs.heal_actor_injury(a, b)
+	heal_actor_injury(a, b)
+	if bhs_medic_obj then
+		bhs_medic_obj:HealAllLimbs()
+		bhs_medic_obj:DeactivateAllStatuses()
+	end
+end
+
+function dialogs.heal_actor_injury_radiation(a, b)
+	heal_actor_injury_radiation(a, b)
+	if bhs_medic_obj then
+		bhs_medic_obj:HealAllLimbs()
+		bhs_medic_obj:DeactivateAllStatuses()
+	end
+end

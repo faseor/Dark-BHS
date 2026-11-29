@@ -1,0 +1,109 @@
+<!-- Head -->
+<bhs_head>
+	<tmp x="20" y="15" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="20" y="15" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_head>
+<bhs_leftarm>
+	<tmp x="20" y="40" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="20" y="40" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_leftarm>
+<bhs_leftleg>
+	<tmp x="20" y="65" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="20" y="65" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_leftleg>
+<bhs_torso>
+	<tmp x="84" y="15" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="84" y="15" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_torso>
+<bhs_rightarm>
+	<tmp x="84" y="40" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="84" y="40" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_rightarm>
+<bhs_rightleg>
+	<tmp x="84" y="65" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_tmp
+		</texture></progress>
+	</tmp>
+	<main x="84" y="65" width="25" height="2" horz="1" stretch="1">
+		<background x="0" y="0" width="25" height="2"><texture>
+			ui_hud_bhs_eft_commonbg
+		</texture></background>
+		<progress x="0" y="0" width="25" height="2" stretch="1"><texture>
+			ui_hud_bhs_eft_limb_main
+		</texture></progress>
+	</main>
+</bhs_rightleg>

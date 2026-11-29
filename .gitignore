@@ -1,0 +1,7 @@
+.build/
+.vscode/
+dist/
+src/.drafts/
+src/meta.ini
+TMP_README.md
+MODDB_README.html
