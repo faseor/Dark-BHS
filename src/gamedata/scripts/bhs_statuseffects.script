@@ -191,7 +191,6 @@ function Stateffect:CollectBeltProtect(actor, hit_type)
 	local boost_type = self.booster_types[hit_type]
 	if boost_type then
 		actor:cast_Actor():conditions():BoosterForEach(function(b_type, _, b_value)
-			dbgv["%s"] = b_type
 			if (b_type == boost_type) then
 				result = result + b_value
 			end
@@ -253,6 +252,7 @@ class "EffectChemistry" (Stateffect)
 function EffectChemistry:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
 	self.sound_damage = sound_object("anomaly\\bfuzz_hit")
 	self:Reset()
+	bhs_main.dbghud(dbgv)
 end
 
 function EffectChemistry:Reset()
@@ -262,6 +262,7 @@ function EffectChemistry:Reset()
 	self.duration_decrease = bhs_mcm.cfg("statuseffects.chemical_duration") * self.TIME_FACTOR
 	self.limb_damage_coef = bhs_mcm.cfg("statuseffects.chemical_limb_damage")
 	self.rate_damage = self.sound_damage:length() / 1000 * self.TIME_FACTOR
+	bhs_main.printd(self.sound_damage:length())
 	self.rate_increase = 1 * self.TIME_FACTOR
 	self.status_damage = 1 / self.duration_decrease
 	self.decrease_power = 1 / self.duration_decrease
@@ -325,6 +326,7 @@ function EffectChemistry:Decrease(actor, delta)
 	if not self.is_decreasing then self.is_decreasing = true end
 	if self.stats:IsStatusActive("chemistry") then
 		self.delta = self.delta + delta
+		dbgv["delta=%s, rate=%s"] = { self.delta, self.rate_damage }
 		if self.delta > self.rate_damage then
 			local h = hit()
 			h.type = hit.chemical_burn

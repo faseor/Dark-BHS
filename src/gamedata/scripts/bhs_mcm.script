@@ -53,9 +53,9 @@ local defaults = {
 	},
 	["generatedamage"] = {
 		["enable"] = {true, "main/damgenenable"},
-		["monolith_intensity"] = {0.9, "generatedamage/monolithintensity"},
-		["sin_intensity"] = {0.1, "generatedamage/sinintensity"},
-		["isg_intensity"] = {1.0, "generatedamage/isgintensity"},
+		["monolith_intensity"] = {0.9, "damgenerator/monolithintensity"},
+		["sin_intensity"] = {0.1, "damgenerator/sinintensity"},
+		["isg_intensity"] = {1.0, "damgenerator/isgintensity"},
 	}
 }
 local original_bhs_text = "ui_mcm_bhs3r_disabler_original_bhs"
