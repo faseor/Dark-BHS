@@ -252,7 +252,7 @@ class "EffectChemistry" (Stateffect)
 function EffectChemistry:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
 	self.sound_damage = sound_object("anomaly\\bfuzz_hit")
 	self:Reset()
-	bhs_main.dbghud(dbgv)
+	--bhs_main.dbghud(dbgv)
 end
 
 function EffectChemistry:Reset()
