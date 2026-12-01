@@ -434,7 +434,6 @@ function BHS:__init(healths_obj, stats_obj, utils_obj)
 	self.medic = bhs_regenauto.BHSMedic(self.healths, self.stats, self.utils)
 	self:Reset()
 	self:ActivateEvents()
-	bhs_main.dbghud(dbgv)
 end
 
 function BHS:Reset()
@@ -574,7 +573,6 @@ function BHS:actor_on_before_hit(s_hit, bone_id, flags)
 	if not self.is_recalc_through_damage then
 		s_hit.power = original_power
 	end
-	dbgv["%s %s"] = { self.utils:GetHitName(s_hit.type), s_hit.power }
 end
 
 function BHS:actor_on_hit_callback(obj, amount, dir, attacker, bone_id)

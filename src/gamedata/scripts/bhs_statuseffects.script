@@ -89,9 +89,11 @@ function StateffectController:Reset()
 				self.healths, self.stats, self.utils
 			)
 		end
+		self.handlers[hit.burn] = self.handlers[hit.light_burn]
 	elseif self.handlers[hit.light_burn] then
 		self.handlers[hit.light_burn]:__finalize()
 		self.handlers[hit.light_burn] = nil
+		self.handlers[hit.burn] = nil
 	end
 	self.effects = {}
 	if self.handlers[hit.chemical_burn] then
@@ -708,18 +710,18 @@ function EffectBurn:Handler(hit_info, bone_id)
 		local armor, armor_cast = self.utils:GetArmor(actor, limb == "head" and 2 or 1)
 		local protection = 0
 		if armor then
-			protection = armor_cast:GetDefHitTypeProtection(hit.light_burn)
+			protection = armor_cast:GetDefHitTypeProtection(hit_info.type)
 		end
 		if self:CalcGameDelta(self) > (protection * self.rate_increase) then
 			power = self:Law(
-				actor, power, protection, hit.burn
+				actor, power, protection, hit_info.type
 			)
 			self.stats:Change(power, "burn")
 			local damage_power = power * self.limb_damage_coef
 			if damage_power > 0 then
 				self:Apply(damage_power, limb)
 				self.utils:DeteriorationArmor(
-					armor, damage_power, hit.light_burn
+					armor, damage_power, hit_info.type
 				)
 			end
 		end

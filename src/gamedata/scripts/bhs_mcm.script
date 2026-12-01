@@ -62,7 +62,7 @@ local defaults = {
 	}
 }
 local original_bhs_text = "ui_mcm_bhs3r_disabler_original_bhs"
-local bhs3r_version = "v.1.0.2"
+local bhs3r_version = "v.1.2.0"
 
 function cfg(key)
 	local cur_path = defaults
