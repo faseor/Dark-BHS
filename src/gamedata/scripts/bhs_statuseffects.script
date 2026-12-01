@@ -252,7 +252,6 @@ class "EffectChemistry" (Stateffect)
 function EffectChemistry:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
 	self.sound_damage = sound_object("anomaly\\bfuzz_hit")
 	self:Reset()
-	--bhs_main.dbghud(dbgv)
 end
 
 function EffectChemistry:Reset()
@@ -262,20 +261,21 @@ function EffectChemistry:Reset()
 	self.duration_decrease = bhs_mcm.cfg("statuseffects.chemical_duration") * self.TIME_FACTOR
 	self.limb_damage_coef = bhs_mcm.cfg("statuseffects.chemical_limb_damage")
 	self.rate_damage = self.sound_damage:length() / 1000 * self.TIME_FACTOR
-	bhs_main.printd(self.sound_damage:length())
 	self.rate_increase = 1 * self.TIME_FACTOR
 	self.status_damage = 1 / self.duration_decrease
 	self.decrease_power = 1 / self.duration_decrease
 	self.is_decreasing = false
+	self.is_damaged = false
 	self:FlushGameDelta(self)
 end
 
 function EffectChemistry:Handler(hit_info, bone_id)
 	if self.stats:IsStatusActive("chemistry") then
 		self.delta2 = self.delta2 + self:CalcGameDelta(self)
-		if self.delta2 >= self.rate_damage then
-			local tmp = self.delta2
+		if self.is_damaged then
+			local tmp = math.max(self.delta2, self.rate_damage)
 			self.delta2 = 0
+			self.is_damaged = false
 			return self.status_damage * tmp
 		end
 	else
@@ -319,21 +319,21 @@ function EffectChemistry:Decrease(actor, delta)
 	if status == 1 and not self.stats:IsStatusActive("chemistry") then
 		self.stats:ToggleStatus(true, "chemistry")
 		self:FlushGameDelta(self)
-		if not self.sound_damage:playing() then
-			self.sound_damage:play(actor, 0, 3)
-		end
 	end
 	if not self.is_decreasing then self.is_decreasing = true end
 	if self.stats:IsStatusActive("chemistry") then
 		self.delta = self.delta + delta
-		dbgv["delta=%s, rate=%s"] = { self.delta, self.rate_damage }
-		if self.delta > self.rate_damage then
+		if self.delta > self.rate_damage and not self.is_damaged then
 			local h = hit()
 			h.type = hit.chemical_burn
 			h.power, h.impulse = self.status_damage * self.delta, 0
 			h.direction, h.draftsman = vector():set(0, -1, 0), actor
-			actor:hit(h)
 			self.delta = 0
+			if not self.sound_damage:playing() then
+				self.sound_damage:play(actor, 0, sound_object.s2d)
+			end
+			self.is_damaged = true
+			actor:hit(h)
 		end
 	end
 	self.stats:Change(
@@ -466,7 +466,9 @@ function EffectBleeding:Decrease(actor, delta)
 		self:Reset()
 		self.stats:ToggleStatus(true, "bleeding")
 		self.gametime_resistance = game.get_game_time()
-		self.sound_damage:play_no_feedback(actor, sound_object.s2d, 0, actor:position(), 0.9)
+		if not self.sound_damage:playing() then
+			self.sound_damage:play(actor, 0, sound_object.s2d)
+		end
 	else
 		if not self.is_decreasing then self.is_decreasing = true end
 		local result = self.decrease_power
@@ -623,7 +625,9 @@ function EffectElectro:InflictDamage(actor, damage)
 		h.power, h.impulse = self.status_damage, 0
 		h.direction, h.draftsman = vector():set(0, -1, 0), actor
 		actor:hit(h)
-		self.sound_damage:play_no_feedback(actor, sound_object.s2d, 0, actor:position(), 0.9)
+		if not self.sound_damage:playing() then
+			self.sound_damage:play(actor, 0, sound_object.s2d)
+		end
 	else
 		self.healths:Change(-self:Law(actor, damage, 0, hit.shock), "health")
 	end
