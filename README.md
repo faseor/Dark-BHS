@@ -15,7 +15,7 @@ Part of the status effects are implemented as follows:
 + Psy-damage is left unchanged.
 + Electroshock is a new effect that has a high dependency on the player's movement. The more the player moves, the more damage is dealt. Electroshock also has a discharge damage — at some point, a significant amount of damage will be dealt if the player does not take certain actions. This status effect is pure creativity. Similar implementations have not been noticed.
 + Damage from factions. The following factions are supported: Monolith — Toxic Damage; UNISG — Electrical Damage; Sin — Psy-damage.
-+ The fire status effect is not implemented (no ideas).
++ The fire status effect destroys arms and legs, and also stops fire damage from being blocked.
 
 The main advantage of the mod is its extensible architecture. The disadvantage is the complete incompatibility with existing BHS implementations.
 
