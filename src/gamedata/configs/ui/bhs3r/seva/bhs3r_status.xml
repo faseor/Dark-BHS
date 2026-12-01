@@ -54,3 +54,11 @@
 		ui_hud_bhs_seva_electro
 	</texture></progress>
 </bhs_electro>
+<bhs_burn x="10" y="3" width="10" height="89" stretch="1">
+	<background x="0" y="0" width="10" height="89"><texture>
+		ui_hud_bhs_seva_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="10" height="89" stretch="1"><texture>
+		ui_hud_bhs_seva_burn
+	</texture></progress>
+</bhs_burn>

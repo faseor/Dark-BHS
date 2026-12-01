@@ -81,6 +81,18 @@ function StateffectController:Reset()
 		self.handlers[hit.shock]:__finalize()
 		self.handlers[hit.shock] = nil
 	end
+	if bhs_mcm.cfg("statuseffects.fire_enable") then
+		if self.handlers[hit.light_burn] then
+			self.handlers[hit.light_burn]:Reset()
+		else
+			self.handlers[hit.light_burn] = EffectBurn(
+				self.healths, self.stats, self.utils
+			)
+		end
+	elseif self.handlers[hit.light_burn] then
+		self.handlers[hit.light_burn]:__finalize()
+		self.handlers[hit.light_burn] = nil
+	end
 	self.effects = {}
 	if self.handlers[hit.chemical_burn] then
 		table.insert(self.effects, self.handlers[hit.chemical_burn])
@@ -90,6 +102,9 @@ function StateffectController:Reset()
 	end
 	if self.handlers[hit.shock] then
 		table.insert(self.effects, self.handlers[hit.shock])
+	end
+	if self.handlers[hit.light_burn] then
+		table.insert(self.effects, self.handlers[hit.light_burn])
 	end
 end
 
@@ -656,6 +671,106 @@ end
 function EffectElectro:__finalize()
 	if self.stats:IsStatusActive("electro") then
 		self.stats:ToggleStatus(false, "electro")
+	end
+	self:Reset()
+end
+
+
+--------------------------------------------------------------------------------
+class "EffectBurn" (Stateffect)
+--[[----------------------------------------------------------------------------
+--]]----------------------------------------------------------------------------
+function EffectBurn:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
+	self.sound_isactive = sound_object("anomaly\\fire_idle")
+	self:Reset()
+end
+
+function EffectBurn:Reset()
+	self.gametime = game.get_game_time()
+	self.delta = 0
+	self.delta2 = 0
+	self.duration_decrease = bhs_mcm.cfg("statuseffects.fire_duration") * self.TIME_FACTOR
+	self.limb_damage_coef = bhs_mcm.cfg("statuseffects.fire_limb_damage")
+	self.rate_increase = 1 * self.TIME_FACTOR
+	self.status_damage = 1 / self.duration_decrease
+	self.decrease_power = 1 / self.duration_decrease
+	self.is_decreasing = false
+	self.is_damaged = false
+	self:FlushGameDelta(self)
+end
+
+function EffectBurn:Handler(hit_info, bone_id)
+	if self.stats:IsStatusActive("burn") then
+		return hit_info.power
+	else
+		local actor, power, limb, bone_id = self:Prepare(hit_info, bone_id)
+		if not actor then return end
+		local armor, armor_cast = self.utils:GetArmor(actor, limb == "head" and 2 or 1)
+		local protection = 0
+		if armor then
+			protection = armor_cast:GetDefHitTypeProtection(hit.light_burn)
+		end
+		if self:CalcGameDelta(self) > (protection * self.rate_increase) then
+			power = self:Law(
+				actor, power, protection, hit.burn
+			)
+			self.stats:Change(power, "burn")
+			local damage_power = power * self.limb_damage_coef
+			if damage_power > 0 then
+				self:Apply(damage_power, limb)
+				self.utils:DeteriorationArmor(
+					armor, damage_power, hit.light_burn
+				)
+			end
+		end
+	end
+end
+
+function EffectBurn:Decrease(actor, delta)
+	local status = self.stats:Get("burn")
+	if status == 0 then
+		if self.is_decreasing then
+			self:Reset()
+		end
+		if self.stats:IsStatusActive("burn") then
+			self.stats:ToggleStatus(false, "burn")
+		end
+		if self.sound_isactive:playing() then
+			self.sound_isactive:stop()
+		end
+		return
+	end
+	if status == 1 and not self.stats:IsStatusActive("burn") then
+		self.stats:ToggleStatus(true, "burn")
+		self:FlushGameDelta(self)
+	end
+	if not self.is_decreasing then self.is_decreasing = true end
+	if self.stats:IsStatusActive("burn") then
+		for tmp_limb, health in self.healths:Iter(limb) do
+			if not (tmp_limb == "head" or tmp_limb == "torso") then
+				self:Apply(self.status_damage * delta, tmp_limb)
+			end
+		end
+		if not self.sound_isactive:playing() then
+			self.sound_isactive:play(actor, 0, 3)
+		end
+	end
+	self.stats:Change(
+		-(self.decrease_power +
+			self.utils:CollectABImmun(actor, hit.light_burn) +
+			self:CollectBeltProtect(actor, hit.light_burn)
+		) * delta * self.healths:Get("torso", "tmp"),
+		"burn"
+	)
+end
+
+function EffectBurn:ClearState()
+	self:__finalize()
+end
+
+function EffectBurn:__finalize()
+	if self.stats:IsStatusActive("burn") then
+		self.stats:ToggleStatus(false, "burn")
 	end
 	self:Reset()
 end

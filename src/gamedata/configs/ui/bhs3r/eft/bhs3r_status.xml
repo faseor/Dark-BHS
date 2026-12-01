@@ -54,3 +54,11 @@
 		ui_hud_bhs_eft_electro
 	</texture></progress>
 </bhs_electro>
+<bhs_burn x="11" y="15" width="3" height="68" stretch="1">
+	<background x="0" y="0" width="3" height="68"><texture>
+		ui_hud_bhs_eft_commonbg
+	</texture></background>
+	<progress x="0" y="0" width="3" height="68" stretch="1"><texture>
+		ui_hud_bhs_eft_burn
+	</texture></progress>
+</bhs_burn>

@@ -174,6 +174,15 @@
 	<string id="ui_mcm_bhs3r_bhs3r_statseffects_electrolimbdamage"><text>
 		Коэффициент урона по конечностям
 	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_fireenable"><text>
+		Включить ожог
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_fireduration"><text>
+		Продолжительность ожога
+	</text></string>
+	<string id="ui_mcm_bhs3r_bhs3r_statseffects_firelimbdamage"><text>
+		Коэффициент урона по конечностям
+	</text></string>
 	<string id="ui_mcm_menu_bhs3r_limbeffects"><text>
 		Эффекты конечностей
 	</text></string>

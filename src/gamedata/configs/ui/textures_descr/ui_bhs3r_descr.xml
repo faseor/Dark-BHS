@@ -15,6 +15,9 @@
 	<file name="ui\bhs3r\bhs_ui_electro">
 		<texture id="ui_hud_bhs_electro" x="0" y="0" width="1024" height="1024" />
 	</file>
+	<file name="ui\bhs3r\bhs_ui_burn">
+		<texture id="ui_hud_bhs_burn" x="0" y="0" width="1024" height="1024" />
+	</file>
 	<file name="ui\bhs3r\bhs_ui_electro_damage">
 		<texture id="ui_hud_bhs_electrodamage" x="0" y="0" width="1024" height="1024" />
 	</file>
@@ -26,6 +29,7 @@
 		<texture id="ui_hud_bhs_eft_psychopathyback" x="72" y="256" width="36" height="171" />
 		<texture id="ui_hud_bhs_eft_chemistryback" x="108" y="256" width="36" height="171" />
 		<texture id="ui_hud_bhs_eft_electroback" x="144" y="256" width="36" height="171" />
+		<texture id="ui_hud_bhs_eft_burnback" x="180" y="256" width="36" height="171" />
 		<texture id="ui_hud_bhs_eft_commonbg" x="0" y="475" width="512" height="36" />
 		<!-- - - - - - - - -->
 		<texture id="ui_hud_bhs_eft_health" x="256" y="0" width="46" height="110" />
@@ -37,6 +41,7 @@
 		<texture id="ui_hud_bhs_eft_psychopathy" x="256" y="256" width="4" height="105" />
 		<texture id="ui_hud_bhs_eft_chemistry" x="256" y="256" width="4" height="105" />
 		<texture id="ui_hud_bhs_eft_electro" x="256" y="256" width="4" height="105" />
+		<texture id="ui_hud_bhs_eft_burn" x="256" y="256" width="4" height="105" />
 	</file>
 	<!-- seva hud -->
 	<file name="ui\bhs3r\bhs_ui_seva">
@@ -46,6 +51,7 @@
 		<texture id="ui_hud_bhs_seva_psychopathyback" x="56" y="149" width="28" height="119" />
 		<texture id="ui_hud_bhs_seva_chemistryback" x="84" y="149" width="28" height="119" />
 		<texture id="ui_hud_bhs_seva_electroback" x="112" y="149" width="28" height="119" />
+		<texture id="ui_hud_bhs_seva_burnback" x="140" y="149" width="28" height="119" />
 		<texture id="ui_hud_bhs_seva_commonbg" x="0" y="475" width="512" height="36" />
 		<!-- - - - - - - - -->
 		<texture id="ui_hud_bhs_seva_shadow" x="0" y="0" width="151" height="149" />
@@ -57,10 +63,11 @@
 		<texture id="ui_hud_bhs_seva_limb_tmp" x="414" y="16" width="28" height="8" />
 		<texture id="ui_hud_bhs_seva_limb_overlay" x="414" y="0" width="28" height="8" />
 		<texture id="ui_hud_bhs_seva_stamina" x="332" y="87" width="112" height="10" />
-		<texture id="ui_hud_bhs_seva_radiation" x="140" y="149" width="10" height="89" />
-		<texture id="ui_hud_bhs_seva_bleeding" x="150" y="149" width="10" height="89" />
-		<texture id="ui_hud_bhs_seva_psychopathy" x="160" y="149" width="10" height="89" />
-		<texture id="ui_hud_bhs_seva_chemistry" x="170" y="149" width="10" height="89" />
-		<texture id="ui_hud_bhs_seva_electro" x="180" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_radiation" x="168" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_bleeding" x="178" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_psychopathy" x="188" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_chemistry" x="198" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_electro" x="208" y="149" width="10" height="89" />
+		<texture id="ui_hud_bhs_seva_burn" x="218" y="149" width="10" height="89" />
 	</file>
 </w>

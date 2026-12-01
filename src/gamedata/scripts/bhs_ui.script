@@ -49,6 +49,7 @@ function BHS_UI:__init(healths_obj, stats_obj, utils_obj) super()
 	self.marks.psychopathy = self.xml:InitStatic("bhs_mark_psychopathy", self.marks_root)
 	self.marks.chemistry = self.xml:InitStatic("bhs_mark_chemistry", self.marks_root)
 	self.marks.electro = self.xml:InitStatic("bhs_mark_electro", self.marks_root)
+	self.marks.burn = self.xml:InitStatic("bhs_mark_burn", self.marks_root)
 	self.electrodanger = self.xml:InitStatic("bhs_mark_electrodanger", self.marks_root)
 	for name, cntrl in pairs(self.marks) do
 		cntrl:Show(false)
@@ -156,7 +157,8 @@ function BHS_UI_EFT:__init(healths_obj, stats_obj, utils_obj) super(healths_obj,
 		["bleeding"] = "bleeding",
 		["psychopathy"] = "psychopathy",
 		["chemistry"] = "chemistry",
-		["electro"] = "electro"
+		["electro"] = "electro",
+		["burn"] = "burn",
 	}
 	self.limbs_t = {
 		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
@@ -169,6 +171,7 @@ function BHS_UI_EFT:__init(healths_obj, stats_obj, utils_obj) super(healths_obj,
 	self.xml:ParseFile("bhs3r\\eft\\bhs3r.xml")
 	-- Build backgrounds (invert order)
 	self.bhs_root = self.xml:InitStatic("bhs_wnd", self)
+	self.bg.burn = self.xml:InitStatic("bhs_burnbg", self.bhs_root)
 	self.bg.electro = self.xml:InitStatic("bhs_electrobg", self.bhs_root)
 	self.bg.chemistry = self.xml:InitStatic("bhs_chybg", self.bhs_root)
 	self.bg.psychopathy = self.xml:InitStatic("bhs_psybg", self.bhs_root)
@@ -284,7 +287,8 @@ function BHS_UI_SEVA:__init(name, healths_obj, stats_obj, utils_obj) super(healt
 		["bleeding"] = "bleeding",
 		["psychopathy"] = "psychopathy",
 		["chemistry"] = "chemistry",
-		["electro"] = "electro"
+		["electro"] = "electro",
+		["burn"] = "burn"
 	}
 	self.limbs_d = {
 		["head"] = true, ["leftarm"] = true, ["leftleg"] = true,
@@ -309,6 +313,7 @@ function BHS_UI_SEVA:__init(name, healths_obj, stats_obj, utils_obj) super(healt
 	-- Build shadows
 	self.sd.blamba = self.xml:InitStatic("bhs_shadow", self.bhs_root)
 	-- Build backgrounds (invert order)
+	self.bg.burn = self.xml:InitStatic("bhs_burnbg", self.bhs_root)
 	self.bg.electro = self.xml:InitStatic("bhs_electrobg", self.bhs_root)
 	self.bg.chemistry = self.xml:InitStatic("bhs_chybg", self.bhs_root)
 	self.bg.psychopathy = self.xml:InitStatic("bhs_psybg", self.bhs_root)

@@ -281,6 +281,10 @@ function BHSStatus:__init()
 			v = 0,
 			a = false
 		},
+		["burn"] = {
+			v = 0,
+			a = false
+		},
 	}
 	self.electro_discharge = -1
 end
@@ -364,6 +368,10 @@ function BHSStatus:LoadState(state_data)
 				tmp_data.electro_v = state_data.electro_v
 				tmp_data.electro_a = state_data.electro_a
 			end
+			if bhs_mcm.cfg("statuseffects.fire_enable") then
+				tmp_data.burn_v = state_data.burn_v
+				tmp_data.burn_a = state_data.burn_a
+			end
 		end
 		if type(tmp_data.bleeding_v) == "number" then
 			self.stats.bleeding.v = clamp(tmp_data.bleeding_v, 0, 1)
@@ -383,6 +391,12 @@ function BHSStatus:LoadState(state_data)
 		if type(tmp_data.electro_a) == "boolean" then
 			self.stats.electro.a = tmp_data.electro_a
 		end
+		if type(tmp_data.burn_v) == "number" then
+			self.stats.burn.v = clamp(tmp_data.burn_v, 0, 1)
+		end
+		if type(tmp_data.burn_a) == "boolean" then
+			self.stats.burn.a = tmp_data.burn_a
+		end
 	end
 end
 
@@ -394,6 +408,8 @@ function BHSStatus:GetSaveState()
 	result.chemistry_a = self.stats.chemistry.a
 	result.electro_v = self.stats.electro.v
 	result.electro_a = self.stats.electro.a
+	result.burn_v = self.stats.burn.v
+	result.burn_a = self.stats.burn.a
 	return result
 end
 
@@ -418,6 +434,7 @@ function BHS:__init(healths_obj, stats_obj, utils_obj)
 	self.medic = bhs_regenauto.BHSMedic(self.healths, self.stats, self.utils)
 	self:Reset()
 	self:ActivateEvents()
+	bhs_main.dbghud(dbgv)
 end
 
 function BHS:Reset()
@@ -557,6 +574,7 @@ function BHS:actor_on_before_hit(s_hit, bone_id, flags)
 	if not self.is_recalc_through_damage then
 		s_hit.power = original_power
 	end
+	dbgv["%s %s"] = { self.utils:GetHitName(s_hit.type), s_hit.power }
 end
 
 function BHS:actor_on_hit_callback(obj, amount, dir, attacker, bone_id)
@@ -738,6 +756,13 @@ function Utils:__init()
 	self.is_deterioration_armor = bhs_mcm.cfg("main.deterioration_armor")
 end
 
+function Utils:GetHitName(hit_type)
+	if self.hit_types[hit_type] then
+		return self.hit_types[hit_type]
+	end
+	return "dummy"
+end
+
 function Utils:Reset()
 	self.immun ={}
 	self.max_immun = {}
@@ -766,6 +791,12 @@ function Utils:Reset()
 		[hit.shock] = SYS_GetParam(
 			2, section, "shock_immunity"
 		),
+		[hit.burn] = SYS_GetParam(
+			2, section, "burn_immunity"
+		),
+		[hit.light_burn] = SYS_GetParam(
+			2, section, "burn_immunity"
+		),
 	}
 	section = "actor_condition"
 	self.max_immun = {
@@ -780,6 +811,8 @@ function Utils:Reset()
 		[hit.dummy] = 100,
 		[hit.chemical_burn] = 100,
 		[hit.shock] = 100,
+		[hit.burn] = 100,
+		[hit.light_burn] = 100,
 	}
 end
 

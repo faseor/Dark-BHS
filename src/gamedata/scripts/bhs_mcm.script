@@ -32,6 +32,9 @@ local defaults = {
 		["electro_footstep_factor"] = {10, "statseffects/electrofootstepfactor"},
 		["electro_land_damage"] = {0.2, "statseffects/electrolanddamage"},
 		["electro_limb_damage"] = {0.1, "statseffects/electrolimbdamage"},
+		["fire_enable"] = {true, "statseffects/fireenable"},
+		["fire_duration"] = {50, "statseffects/fireduration"},
+		["fire_limb_damage"] = {0.1, "statseffects/firelimbdamage"},
 	},
 	["limbeffects"] = {
 		["enable"] = {true, "main/limbsenable"},
@@ -218,6 +221,16 @@ function on_mcm_load()
 			{id="electrolimbdamage",
 				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["electro_limb_damage"][1],
 			text="electrolimbdamage"},
+			{id="divider", type="line"}, -------------------------------
+			{id="fireenable",
+				type="check", val=1, def=defaults["statuseffects"]["fire_enable"][1],
+			text="fire_enable"},
+			{id="fireduration",
+				type="track", val=2, min=10, max=300, step=10, def=defaults["statuseffects"]["fire_duration"][1],
+			text="fire_duration"},
+			{id="firelimbdamage",
+				type="track", val=2, min=0, max=1, step=0.01, def=defaults["statuseffects"]["fire_limb_damage"][1],
+			text="firelimbdamage"},
 		} },
 		{id = "bhs3r_limbeffects", sh = true, gr = {
 			{id="banner",

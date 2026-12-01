@@ -25,6 +25,9 @@
 	<bhs_electrobg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
 		<texture>ui_hud_bhs_eft_electroback</texture>
 	</bhs_electrobg>
+	<bhs_burnbg x="127" y="0" width="24" height="112" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_eft_burnback</texture>
+	</bhs_burnbg>
 	<!-- Status -->
 #include "ui\bhs3r\eft\bhs3r_status.xml"
 	<!-- Limbs -->

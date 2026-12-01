@@ -17,6 +17,9 @@
 	<bhs_mark_electro x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
 		<texture>ui_hud_bhs_electro</texture>
 	</bhs_mark_electro>
+	<bhs_mark_burn x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1" light_anim="ui_slow_blinking_alpha">
+		<texture>ui_hud_bhs_burn</texture>
+	</bhs_mark_burn>
 	<bhs_mark_electrodanger x="0" y="0" width="1024" height="768" la_alpha="1" complex_mode="1" stretch="1">
 		<texture>ui_hud_bhs_electrodamage</texture>
 	</bhs_mark_electrodanger>

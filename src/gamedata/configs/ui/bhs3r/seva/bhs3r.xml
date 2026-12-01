@@ -25,6 +25,9 @@
 	<bhs_electrobg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
 		<texture>ui_hud_bhs_seva_electroback</texture>
 	</bhs_electrobg>
+	<bhs_burnbg x="122" y="0" width="28" height="119" la_alpha="1" complex_mode="1" stretch="1">
+		<texture>ui_hud_bhs_seva_burnback</texture>
+	</bhs_burnbg>
 	<!-- Shadows -->
 	<bhs_shadow x="-14" y="-14" width="150" height="148" la_alpha="1" complex_mode="1" stretch="1">
 		<texture>ui_hud_bhs_seva_shadow</texture>
