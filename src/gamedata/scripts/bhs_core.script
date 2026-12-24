@@ -164,7 +164,7 @@ function BHSHealth:Iter(start_limb)
 		local h = self.limbs[result]
 		if h then
 			h = h.health
-			p = h.preview
+			local p = h.preview
 			return result, radius, h.main, h.tmp, p.main, p.tmp
 		end
 	end
@@ -356,8 +356,8 @@ function BHSStatus:LoadState(state_data)
 		local tmp_data = {}
 		if bhs_mcm.cfg("statuseffects.enable") then
 			if bhs_mcm.cfg("statuseffects.chemical_enable") then
-				tmp_data.chemical_v = state_data.chemical_v
-				tmp_data.chemical_a = state_data.chemical_a
+				tmp_data.chemistry_v = state_data.chemistry_v
+				tmp_data.chemistry_a = state_data.chemistry_a
 			end
 			if bhs_mcm.cfg("statuseffects.bleeding_enable") then
 				tmp_data.bleeding_v = state_data.bleeding_v
@@ -834,9 +834,11 @@ function Utils:CollectABImmun(actor, hit_type)
 		belt_type = belt_type .. "_immunity"
 		actor:iterate_belt(function(_, obj)
 			local sec = SYS_GetParam(0, obj:section(), "hit_absorbation_sect")
-			result = result + SYS_GetParam(
-				2, sec, belt_type, 0
-			) * (obj:condition() or 1)
+			if sec then
+				result = result + SYS_GetParam(
+					2, sec, belt_type, 0
+				) * (obj:condition() or 1)
+			end
 		end)
 	end
 	local boost_type = self.booster_types[hit_type]

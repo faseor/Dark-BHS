@@ -284,6 +284,9 @@ function EffectChemistry:Reset()
 	self.is_decreasing = false
 	self.is_damaged = false
 	self:FlushGameDelta(self)
+	if self.sound_damage:playing() then
+		self.sound_damage:stop()
+	end
 end
 
 function EffectChemistry:Handler(hit_info, bone_id)
@@ -303,18 +306,16 @@ function EffectChemistry:Handler(hit_info, bone_id)
 		if armor then
 			protection = armor_cast:GetDefHitTypeProtection(hit.chemical_burn)
 		end
-		if self:CalcGameDelta(self) > (protection * self.rate_increase) then
-			power = self:Law(
-				actor, power, protection, hit.chemical_burn
+		power = self:Law(
+			actor, power, protection, hit.chemical_burn
+		)
+		self.stats:Change(power, "chemistry")
+		local damage_power = power * self.limb_damage_coef
+		if damage_power > 0 then
+			self:Apply(damage_power, limb)
+			self.utils:DeteriorationArmor(
+				armor, damage_power, hit.chemical_burn
 			)
-			self.stats:Change(power, "chemistry")
-			local damage_power = power * self.limb_damage_coef
-			if damage_power > 0 then
-				self:Apply(damage_power, limb)
-				self.utils:DeteriorationArmor(
-					armor, damage_power, hit.chemical_burn
-				)
-			end
 		end
 	end
 end
@@ -327,9 +328,6 @@ function EffectChemistry:Decrease(actor, delta)
 		end
 		if self.stats:IsStatusActive("chemistry") then
 			self.stats:ToggleStatus(false, "chemistry")
-		end
-		if self.sound_damage:playing() then
-			self.sound_damage:stop()
 		end
 		return
 	end
@@ -371,6 +369,7 @@ function EffectChemistry:__finalize()
 		self.stats:ToggleStatus(false, "chemistry")
 	end
 	self:Reset()
+
 end
 
 
@@ -519,7 +518,7 @@ class "EffectElectro" (Stateffect)
 --]]----------------------------------------------------------------------------
 function EffectElectro:__init(healths_obj, stats_obj, utils_obj) super(healths_obj, stats_obj, utils_obj)
 	local actor = db.actor
-	self.position = actor and actor:position() or vector:set(0, 0, 0)
+	self.position = actor and actor:position() or vector():set(0, 0, 0)
 	self.sound_damage = sound_object("anomaly\\electra_blast1")
 	self.sound_isactive = sound_object("anomaly\\electra_idle1")
 	self:Reset()
@@ -541,12 +540,13 @@ end
 function EffectElectro:Handler(hit_info, bone_id)
 	if self.stats:IsStatusActive("electro") then
 		if self.stats:Get("electro") <= self.stats:GetElectroDischargeLevel() then
+			local tmp_damage = self.status_damage
 			self:RecalcDamageLevel()
 			if IsMoveState("mcJump") or IsMoveState("mcFall") then
 				self.is_avoid_damage_on_jump = true
 				return 0
 			end
-			return self.status_damage
+			return tmp_damage
 		end
 		if self.is_land_damage then
 			self.is_land_damage = false
@@ -699,6 +699,9 @@ function EffectBurn:Reset()
 	self.is_decreasing = false
 	self.is_damaged = false
 	self:FlushGameDelta(self)
+	if self.sound_isactive:playing() then
+		self.sound_isactive:stop()
+	end
 end
 
 function EffectBurn:Handler(hit_info, bone_id)
@@ -712,18 +715,16 @@ function EffectBurn:Handler(hit_info, bone_id)
 		if armor then
 			protection = armor_cast:GetDefHitTypeProtection(hit_info.type)
 		end
-		if self:CalcGameDelta(self) > (protection * self.rate_increase) then
-			power = self:Law(
-				actor, power, protection, hit_info.type
+		power = self:Law(
+			actor, power, protection, hit_info.type
+		)
+		self.stats:Change(power, "burn")
+		local damage_power = power * self.limb_damage_coef
+		if damage_power > 0 then
+			self:Apply(damage_power, limb)
+			self.utils:DeteriorationArmor(
+				armor, damage_power, hit_info.type
 			)
-			self.stats:Change(power, "burn")
-			local damage_power = power * self.limb_damage_coef
-			if damage_power > 0 then
-				self:Apply(damage_power, limb)
-				self.utils:DeteriorationArmor(
-					armor, damage_power, hit_info.type
-				)
-			end
 		end
 	end
 end
@@ -737,9 +738,6 @@ function EffectBurn:Decrease(actor, delta)
 		if self.stats:IsStatusActive("burn") then
 			self.stats:ToggleStatus(false, "burn")
 		end
-		if self.sound_isactive:playing() then
-			self.sound_isactive:stop()
-		end
 		return
 	end
 	if status == 1 and not self.stats:IsStatusActive("burn") then
@@ -748,7 +746,7 @@ function EffectBurn:Decrease(actor, delta)
 	end
 	if not self.is_decreasing then self.is_decreasing = true end
 	if self.stats:IsStatusActive("burn") then
-		for tmp_limb, health in self.healths:Iter(limb) do
+		for tmp_limb, health in self.healths:Iter() do
 			if not (tmp_limb == "head" or tmp_limb == "torso") then
 				self:Apply(self.status_damage * delta, tmp_limb)
 			end

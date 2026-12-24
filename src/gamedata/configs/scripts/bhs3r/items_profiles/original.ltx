@@ -1,3 +1,21 @@
+;===============================================================================
+; Dark BHS Medical Profile Format:
+; [item_section]
+; limb = r, h, t, c
+;
+; Valid limbs: head, torso, leftarm, rightarm, leftleg, rightleg
+;
+; Parameters:
+;   r (rehabilitation) - Temporary health restored (0.0 - 1.0)
+;   h (healing)        - Main health restored (0.0 - 1.0)
+;   t (time)           - Effect duration in game seconds (0 = instant)
+;   c (cooldown)       - Delay in game seconds before temporary health starts
+;                        decaying (automatically clamped to at least 't')
+;
+; Note: Values > 1.0 over a long duration 't' act as continuous regeneration
+; (e.g., 12 over 120 sec = +0.1 health/sec).
+;===============================================================================
+
 [stimpack_scientic]
 rightleg = 0.8, 0.2, 0, 60
 leftleg = 0.8, 0.2, 0, 60

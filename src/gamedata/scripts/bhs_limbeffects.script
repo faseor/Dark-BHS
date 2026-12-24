@@ -39,13 +39,15 @@ function Limbeffects:__init(healths_obj, stats_obj, utils_obj)
 		["rightleg"] = self.HandlerRightleg,
 		["leftleg"] = self.HandlerLeftleg,
 	}
-	self.shake_hands_anim = {"earthquake_1","earthquake_2"}
+	self.shake_hands_anim = {"earthquake_1", "earthquake_2"}
 	self.limp_timestamp = 0
 	self.limp_anims = {
 		{"strong1", "strong2", "strong4"},
 		{"med2", "med3"},
-		{"med1","med4"}
+		{"med1", "med4"}
 	}
+	self.default_jump_speed = nil
+	self.is_jump_blocked = false
 	self:Reset()
 end
 
@@ -65,11 +67,11 @@ function Limbeffects:Reset()
 		["leftleg"] = bhs_mcm.cfg("limbeffects.legs_treshold"),
 	}
 	self.healths_prev = {
-		["head"] = 0,
-		["rightarm"] = 0,
-		["leftarm"] = 0,
-		["rightleg"] = 0,
-		["leftleg"] = 0
+		["head"] = -1,
+		["rightarm"] = -1,
+		["leftarm"] = -1,
+		["rightleg"] = -1,
+		["leftleg"] = -1
 	}
 	self.effects_intenstity = bhs_mcm.cfg("limbeffects.common_intensity")
 	self.is_head_affect = false
@@ -83,25 +85,24 @@ function Limbeffects:Reset()
 	self.shake_weapon_scope_coef = bhs_mcm.cfg("limbeffects.shake_hands.weapon_scope_coef")
 	self.is_shaking_hands = false
 	self.cur_speed_coef = 0
+	self:UpdateJumpBlock()
 end
 
 function Limbeffects:UpdateEffects()
+	local is_legs_changed = false
 	for limb, _ in self.healths:Iter() do
 		if self.effects[limb] then
 			local health = self.healths:Get(limb, "tmp")
 			if health ~= self.healths_prev[limb] then
 				self.healths_prev[limb] = health
+				if limb == "leftleg" or limb == "rightleg" then
+					is_legs_changed = true
+				end
 				local treshold = self.effects_treshold[limb]
 				if treshold > 0 then
-					if
-						health < treshold and
-						not self.healths:IsLimbEffectActive(limb)
-					then
+					if health < treshold and not self.healths:IsLimbEffectActive(limb) then
 						self.healths:ToggleLimbEffect(true, limb)
-					elseif
-						health >= treshold and
-						self.healths:IsLimbEffectActive(limb)
-					then
+					elseif health >= treshold and self.healths:IsLimbEffectActive(limb) then
 						self.effects[limb] = 0
 						self.healths:ToggleLimbEffect(false, limb)
 					end
@@ -114,6 +115,39 @@ function Limbeffects:UpdateEffects()
 				end
 			end
 		end
+	end
+	if is_legs_changed then
+		self:UpdateJumpBlock()
+		local power = math.max(self.effects["leftleg"], self.effects["rightleg"])
+		if power == 0 and self.cur_speed_coef > 0 then
+			speed.remove_speed("bhs3r_speed_run")
+			self.cur_speed_coef = 0
+		end
+	end
+end
+
+function Limbeffects:UpdateJumpBlock()
+	local actor = db.actor
+	if not actor then return end
+
+	if not self.default_jump_speed then
+		local cur_jump = actor:get_actor_jump_speed()
+		if cur_jump > 0 then
+			self.default_jump_speed = cur_jump
+		end
+	end
+
+	local left_broken = self.healths:Get("leftleg", "tmp") == 0
+	local right_broken = self.healths:Get("rightleg", "tmp") == 0
+
+	if left_broken or right_broken then
+		if not self.is_jump_blocked then
+			actor:set_actor_jump_speed(0)
+			self.is_jump_blocked = true
+		end
+	elseif self.is_jump_blocked then
+		actor:set_actor_jump_speed(self.default_jump_speed or 6)
+		self.is_jump_blocked = false
 	end
 end
 
@@ -146,6 +180,12 @@ function Limbeffects:HandlerLeftleg(health)
 end
 
 function Limbeffects:OnUpdate(actor, delta)
+	if self.is_shaking_hands and not axr_main.weapon_is_zoomed then
+		self:OnWeaponZoomOut()
+	end
+	if self.is_jump_blocked and actor:get_actor_jump_speed() > 0 then
+		actor:set_actor_jump_speed(0)
+	end
 	local power = self.effects["head"]
 	if not power or power == 0 then
 		if self.is_head_affect then
@@ -153,7 +193,7 @@ function Limbeffects:OnUpdate(actor, delta)
 			self.is_head_affect = false
 		end
 		return
-	 end
+	end
 	if not self.is_head_affect then
 		level.add_pp_effector("contrast.ppe", 99123, true)
 		self.is_head_affect = true
@@ -224,14 +264,14 @@ function Limbeffects:OnFootstep()
 	local cur_timestamp = get_miliseconds()
 	if cur_timestamp < self.limp_timestamp then return end
 	self.limp_timestamp = cur_timestamp + (IsMoveState("mcSprint") and 1000 or 500)
-	local power = math.max(
-		self.effects["leftleg"], self.effects["rightleg"]
-	)
+	local left_eff = self.effects["leftleg"]
+	local right_eff = self.effects["rightleg"]
+	local power = math.max(left_eff, right_eff)
 	if power > 0 then
 		local anims, id = self.limp_anims[3], 99251
-		if left_health == right_health then
+		if left_eff == right_eff then
 			anims, id = self.limp_anims[1], 99271
-		elseif power == left_health then
+		elseif power == left_eff then
 			anims, id = self.limp_anims[2], 99261
 		end
 		level.add_cam_effector(
@@ -249,10 +289,6 @@ function Limbeffects:OnFootstep()
 end
 
 function Limbeffects:ClearState()
-	self:__finalize()
-end
-
-function Limbeffects:__finalize()
 	if self.is_head_affect then
 		level.remove_pp_effector(99123)
 		self.is_head_affect = false
@@ -261,6 +297,19 @@ function Limbeffects:__finalize()
 		level.remove_cam_effector(9921)
 		self.is_shaking_hands = false
 	end
+	if self.cur_speed_coef > 0 then
+		speed.remove_speed("bhs3r_speed_run")
+		self.cur_speed_coef = 0
+	end
+	if self.is_jump_blocked and db.actor then
+		db.actor:set_actor_jump_speed(self.default_jump_speed or 6)
+		self.is_jump_blocked = false
+	end
+	self:Reset()
+end
+
+function Limbeffects:__finalize()
+	self:ClearState()
 	self.healths = nil
 	self.stats = nil
 	self.utils = nil

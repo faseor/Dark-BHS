@@ -226,7 +226,12 @@ function BHSItems:Preview(obj, is_enable)
 end
 
 function BHSItems:ClearState()
-	self:__finalize()
+    for limb, _ in pairs(self.cooldown) do
+        self.cooldown[limb] = 0
+    end
+    self.rehabilitation = {}
+    self.healing = {}
+    self:Preview(nil, false)
 end
 
 function BHSItems:__finalize()
@@ -261,10 +266,10 @@ function collect_to_text(t, str, color)
 	local result = ""
 	for tmp, limbs in pairs(t) do
 		if tmp == "st_bhs_deals_damage" then
-			result = result .. "\\n " .. color_damage .. " •  " ..
+			result = result .. "\\n " .. color_damage .. " ï¿½  " ..
 				color_default .. translate(tmp) .. ": "
 		else
-			result = result .. "\\n " .. color .. " •  " ..
+			result = result .. "\\n " .. color .. " ï¿½  " ..
 				color_default .. translate(tmp) .. " " .. translate(str) .. ": "
 		end
 		if #limbs == 6 then
@@ -274,7 +279,7 @@ function collect_to_text(t, str, color)
 			local count_arms, count_legs = {}, {}
 			for _, limb in ipairs(limbs) do
 				if string.find(limb, "arm") then
-					table.insert(count_arms, limb) 
+					table.insert(count_arms, limb)
 				elseif string.find(limb, "leg") then
 					table.insert(count_legs, limb)
 				else
@@ -288,11 +293,11 @@ function collect_to_text(t, str, color)
 			end
 			if #count_legs == 2 then
 				table.insert(collection, translate(bhs_items_obj.description_limbs["bothlegs"]))
-			elseif #count_arms == 1 then
+			elseif #count_legs == 1 then
 				table.insert(collection, translate(bhs_items_obj.description_limbs[count_legs[1]]))
 			end
 			result = result .. table.concat(collection, ", ")
-		end			
+		end
 	end
 	result = result .. "\\n"
 	return result

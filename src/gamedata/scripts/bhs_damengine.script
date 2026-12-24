@@ -127,6 +127,9 @@ function AdvDamEngine:__init(healths_obj, stats_obj, utils_obj) super(healths_ob
 	self.anomhandlers["zone_mine_gravitational_strong"] = self.AnomHandler_Type1
 	self.anomhandlers["zone_mine_gravitational_average"] = self.AnomHandler_Type1
 	self.type = 1
+	self.is_turf_active = false
+	self.turf_keys = nil
+	self.turf_orig_stats = nil
 end
 
 function AdvDamEngine:Reset()
@@ -152,12 +155,12 @@ function AdvDamEngine:Prepare(hit_info, bone_id, is_force_standartisation)
 end
 
 function AdvDamEngine:TurfFrom(actor, position, impulse)
+	if self.is_turf_active or not actor then return end
 	impulse = math.max(impulse, 10)
 	local push_power = impulse * 3
 	local jump_power = impulse
-	local actor_pos = actor:position()
-	local dir_out = actor_pos:sub(position)
-	local look_dir = actor:direction()
+	local dir_out = vector():set(actor:position()):sub(position)
+	local look_dir = vector():set(actor:direction())
 	if dir_out:magnitude() < 0.01 then
 		dir_out = look_dir:invert()
 	end
@@ -178,12 +181,18 @@ function AdvDamEngine:TurfFrom(actor, position, impulse)
 	elseif right_dot < -0.3 then
 		table.insert(keys_to_press, key_bindings.kL_STRAFE)
 	end
-	if #keys_to_press == 0 then table.insert(keys_to_press, key_bindings.kFWD) end
+	if #keys_to_press == 0 then
+		table.insert(keys_to_press, key_bindings.kFWD)
+	end
+	self.is_turf_active = true
+	self.turf_keys = keys_to_press
+	self.turf_orig_stats = {
+		jump = actor:get_actor_jump_speed(),
+		run = actor:get_actor_run_coef(),
+		runback = actor:get_actor_runback_coef()
+	}
 	level.disable_input()
 	level.enable_input()
-	local tmp1 = actor:get_actor_jump_speed()
-	local tmp2 = actor:get_actor_run_coef()
-	local tmp3 = actor:get_actor_runback_coef()
 	actor:set_actor_jump_speed(jump_power)
 	actor:set_actor_run_coef(push_power)
 	actor:set_actor_runback_coef(push_power)
@@ -191,25 +200,47 @@ function AdvDamEngine:TurfFrom(actor, position, impulse)
 		level.press_action(bind_to_dik(action_id))
 	end
 	local turf_stage = 1
-	CreateTimeEvent("bhs3r", "turf", 0.15, function(j, r, b)
-		local result = false
+	CreateTimeEvent("bhs3r", "turf", 0.15, function()
+		local ac = db.actor
+		if not ac or not self.is_turf_active then
+			self:ResetTurf()
+			return true
+		end
 		if turf_stage == 1 then
 			level.press_action(bind_to_dik(key_bindings.kJUMP))
 			turf_stage = 2
+			return false
 		elseif turf_stage == 2 then
 			level.release_action(bind_to_dik(key_bindings.kJUMP))
-			actor:set_actor_jump_speed(j)
-			turf_stage = 3
-		else
-			for _, action_id in ipairs(keys_to_press) do
-				level.release_action(bind_to_dik(action_id))
+			if self.turf_orig_stats then
+				ac:set_actor_jump_speed(self.turf_orig_stats.jump)
 			end
-			actor:set_actor_run_coef(r)
-			actor:set_actor_runback_coef(b)
-			result = true
+			turf_stage = 3
+			return false
+		else
+			self:ResetTurf()
+			return true
 		end
-		return result
-	end, tmp1, tmp2, tmp3)
+	end)
+end
+
+function AdvDamEngine:ResetTurf()
+	if not self.is_turf_active then return end
+	if self.turf_keys then
+		for _, action_id in ipairs(self.turf_keys) do
+			level.release_action(bind_to_dik(action_id))
+		end
+	end
+	level.release_action(bind_to_dik(key_bindings.kJUMP))
+	local ac = db.actor
+	if ac and self.turf_orig_stats then
+		ac:set_actor_jump_speed(self.turf_orig_stats.jump)
+		ac:set_actor_run_coef(self.turf_orig_stats.run)
+		ac:set_actor_runback_coef(self.turf_orig_stats.runback)
+	end
+	self.turf_keys = nil
+	self.turf_orig_stats = nil
+	self.is_turf_active = false
 end
 
 function AdvDamEngine:Law(
@@ -228,7 +259,7 @@ function AdvDamEngine:Law(
 end
 
 function AdvDamEngine:Apply(damage_power, damage_treshold, limb)
-	if damage_power > damage_treshold then
+	if damage_power > damage_treshold and damage_power > 0 then
 		local actual_power = damage_power
 		local continue_power = math.max(damage_power - self.healths:Get(limb, "tmp"), 0)
 		local tmp_hp = self.healths:Change(-damage_power, limb, "tmp")
@@ -354,9 +385,9 @@ function AdvDamEngine:Handler_Explosion(hit_info, bone_id)
 	local tmp, tmp1, tmp2 = 0, 0, 0
 	for tmp_limb, div in self.healths:Iter(limb) do
 		if tmp_limb == "head" then
-			tmp, tmp1, tmp2 = self:Apply(h_power * 1/div, 0, tmp_limb)
+			tmp, tmp1, tmp2 = self:Apply(h_power * 1/(div + 1), 0, tmp_limb)
 		else
-			tmp, tmp1, tmp2 = self:Apply(b_power * 1/div, 0, tmp_limb)
+			tmp, tmp1, tmp2 = self:Apply(b_power * 1/(div + 1), 0, tmp_limb)
 		end
 		power = math.max(power, tmp)
 		power1 = math.max(power1, tmp1)
@@ -444,9 +475,13 @@ function AdvDamEngine:AnomHandler_Type1(hit_info, bone_id)
 end
 
 function AdvDamEngine:ClearState()
+	RemoveTimeEvent("bhs3r", "turf")
+	self:ResetTurf()
 end
 
 function AdvDamEngine:__finalize()
+	RemoveTimeEvent("bhs3r", "turf")
+	self:ResetTurf()
 	self.healths = nil
 	self.stats = nil
 	self.utils = nil
